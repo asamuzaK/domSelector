@@ -1035,6 +1035,16 @@ describe('DOMSelector', () => {
       assert.strictEqual(domSelector.matches('li:nth-child(N)', li2), true);
     });
 
+    it('should match pseudo-class names case-insensitively', () => {
+      const div2 = document.getElementById('div2');
+      const domSelector = new DOMSelector(window);
+      assert.strictEqual(
+        domSelector.matches(':ROOT', document.documentElement),
+        true
+      );
+      assert.strictEqual(domSelector.matches('div:HAS(> ul)', div2), true);
+    });
+
     it('should match An+B with whitespace after the sign of B', () => {
       const li1 = document.getElementById('li1');
       const li2 = document.getElementById('li2');
@@ -2286,6 +2296,31 @@ describe('DOMSelector', () => {
   });
 
   describe('querySelectorAll', () => {
+    it('should match pseudo-class names case-insensitively', () => {
+      const ul1 = document.getElementById('ul1');
+      const li1 = document.getElementById('li1');
+      const li2 = document.getElementById('li2');
+      const li3 = document.getElementById('li3');
+      const domSelector = new DOMSelector(window);
+      assert.deepEqual(domSelector.querySelectorAll('li:FIRST-CHILD', ul1), [
+        li1
+      ]);
+      assert.deepEqual(domSelector.querySelectorAll('li:Not(#li1)', ul1), [
+        li2,
+        li3
+      ]);
+      assert.deepEqual(domSelector.querySelectorAll('li:NOT(.LI)', ul1), [
+        li1,
+        li2,
+        li3
+      ]);
+      assert.deepEqual(
+        domSelector.querySelectorAll('div:HAS(> ul)', document),
+        [document.getElementById('div2')]
+      );
+      assert.deepEqual(domSelector.querySelectorAll('li::BEFORE', ul1), []);
+    });
+
     it('should throw DOMException for invalid selector', () => {
       const domSelector = new DOMSelector(window);
       assert.throws(

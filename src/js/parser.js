@@ -187,7 +187,17 @@ export const parseSelector = (sel, context = 'selectorList') => {
     throw new DOMException(`Invalid selector ${selector}`, SYNTAX_ERR);
   }
   try {
-    return cssTreeParse(selector, { context });
+    const ast = cssTreeParse(selector, { context });
+    // Pseudo-class and pseudo-element names are ASCII case-insensitive.
+    cssTreeWalk(ast, node => {
+      if (
+        node.type === PS_CLASS_SELECTOR ||
+        node.type === PS_ELEMENT_SELECTOR
+      ) {
+        node.name = node.name.toLowerCase();
+      }
+    });
+    return ast;
   } catch (e) {
     const { message } = e;
     if (
