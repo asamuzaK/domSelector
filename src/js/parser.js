@@ -187,17 +187,7 @@ export const parseSelector = (sel, context = 'selectorList') => {
     throw new DOMException(`Invalid selector ${selector}`, SYNTAX_ERR);
   }
   try {
-    const ast = cssTreeParse(selector, { context });
-    // Pseudo-class and pseudo-element names are ASCII case-insensitive.
-    cssTreeWalk(ast, node => {
-      if (
-        node.type === PS_CLASS_SELECTOR ||
-        node.type === PS_ELEMENT_SELECTOR
-      ) {
-        node.name = node.name.toLowerCase();
-      }
-    });
-    return ast;
+    return cssTreeParse(selector, { context });
   } catch (e) {
     const { message } = e;
     if (
@@ -284,7 +274,8 @@ export const walkAST = (ast = {}, toObject = false, callback = null) => {
           break;
         }
         case PS_CLASS_SELECTOR: {
-          const name = node.name.toLowerCase();
+          node.name = node.name.toLowerCase();
+          const name = node.name;
           if (KEYS_LOGICAL.has(name)) {
             info.hasNestedSelector = true;
             info.hasLogicalPseudoFunc = true;
@@ -309,6 +300,7 @@ export const walkAST = (ast = {}, toObject = false, callback = null) => {
           break;
         }
         case PS_ELEMENT_SELECTOR: {
+          node.name = node.name.toLowerCase();
           if (REG_SHADOW_PS_ELEMENT.test(node.name)) {
             info.hasNestedSelector = true;
           }
