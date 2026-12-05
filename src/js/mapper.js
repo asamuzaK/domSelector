@@ -83,7 +83,6 @@ export class Mapper {
     // Process branches.
     const processed = this.#processor.process(branches, selector);
     ast = processed.ast;
-    const descendant = processed.descendant;
     // Store in cache. The cached item is an LRU cache bounded by the finder's `documentCacheSize`, so that
     // repeatedly querying distinct selectors on a live document does not grow the cache without limits.
     let cachedItem;
@@ -97,7 +96,6 @@ export class Mapper {
     }
     cachedItem.set(selector, {
       ast,
-      descendant,
       invalidate,
       selectorAST
     });
