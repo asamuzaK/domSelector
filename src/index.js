@@ -93,7 +93,7 @@ export class DOMSelector {
   /**
    * Creates an instance of DOMSelector.
    * @param {Window} window - The Window object.
-   * @param {Document} document - The Document object.
+   * @param {Document} [documen]t - The Document object.
    * @param {object} [opt] - Options.
    * @param {number} [opt.cacheSize] - The maximum size of the LRU cache.
    * @param {object} [opt.idlUtils] - The internal IDL wrapper used for jsdom.
@@ -203,7 +203,6 @@ export class DOMSelector {
    * @param {string} selector - The CSS selector to check against.
    * @param {Element} node - The element node to check.
    * @param {object} [opt] - Optional parameters.
-   * @param {boolean} [opt.requireAst] - Indicates always try to parse AST.
    * @returns {CheckResult} An object containing the check result.
    */
   check(selector, node, opt = {}) {
