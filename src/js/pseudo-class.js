@@ -23,6 +23,7 @@ import {
   isCustomElement,
   isFocusVisible,
   isFocusableArea,
+  isInDisabledFieldset,
   populateHasAllowlist,
   traverseNode
 } from './utility.js';
@@ -711,27 +712,7 @@ export class PseudoClassEvaluator {
         isDisabled = true;
       }
     } else if (localName !== 'optgroup') {
-      let current = parentNode;
-      while (current) {
-        if (current.localName === 'fieldset') {
-          if (current.disabled || current.hasAttribute('disabled')) {
-            let legend;
-            let element = current.firstElementChild;
-            while (element) {
-              if (element.localName === 'legend') {
-                legend = element;
-                break;
-              }
-              element = element.nextElementSibling;
-            }
-            if (!legend || !legend.contains(node)) {
-              isDisabled = true;
-              break;
-            }
-          }
-        }
-        current = current.parentNode;
-      }
+      isDisabled = isInDisabledFieldset(node);
     }
     if (isDisabled) {
       this.#psDisabledCache.set(node, isDisabled);

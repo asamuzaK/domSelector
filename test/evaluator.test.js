@@ -4963,6 +4963,60 @@ describe('Evaluator', () => {
       assert.strictEqual(res, false, 'result');
     });
 
+    it('should return false for :read-write on input in disabled fieldset', () => {
+      const leaf = {
+        children: null,
+        name: 'read-write',
+        type: PS_CLASS_SELECTOR
+      };
+      const field = document.createElement('fieldset');
+      const node = document.createElement('input');
+      field.appendChild(node);
+      field.setAttribute('disabled', 'disabled');
+      const parent = document.getElementById('div0');
+      parent.appendChild(field);
+      const evaluator = new Evaluator(window);
+      evaluator.setup(':read-write', node);
+      const res = evaluator.matchPseudoClassSelector(leaf, node, {});
+      assert.strictEqual(res, false, 'result');
+    });
+
+    it('should return false for :read-write on textarea in disabled fieldset', () => {
+      const leaf = {
+        children: null,
+        name: 'read-write',
+        type: PS_CLASS_SELECTOR
+      };
+      const field = document.createElement('fieldset');
+      const node = document.createElement('textarea');
+      field.appendChild(node);
+      field.setAttribute('disabled', 'disabled');
+      const parent = document.getElementById('div0');
+      parent.appendChild(field);
+      const evaluator = new Evaluator(window);
+      evaluator.setup(':read-write', node);
+      const res = evaluator.matchPseudoClassSelector(leaf, node, {});
+      assert.strictEqual(res, false, 'result');
+    });
+
+    it('should match :read-only for input in disabled fieldset', () => {
+      const leaf = {
+        children: null,
+        name: 'read-only',
+        type: PS_CLASS_SELECTOR
+      };
+      const field = document.createElement('fieldset');
+      const node = document.createElement('input');
+      field.appendChild(node);
+      field.setAttribute('disabled', 'disabled');
+      const parent = document.getElementById('div0');
+      parent.appendChild(field);
+      const evaluator = new Evaluator(window);
+      evaluator.setup(':read-only', node);
+      const res = evaluator.matchPseudoClassSelector(leaf, node, {});
+      assert.strictEqual(res, true, 'result');
+    });
+
     it('should match :read-write for contenteditable <div> element', () => {
       const leaf = {
         children: null,
@@ -6886,6 +6940,50 @@ describe('Evaluator', () => {
       node.value = '1';
       const parent = document.getElementById('div0');
       parent.appendChild(node);
+      const evaluator = new Evaluator(window);
+      evaluator.setup(':out-of-range', node);
+      const res = evaluator.matchPseudoClassSelector(leaf, node, {});
+      assert.strictEqual(res, false, 'result');
+    });
+
+    it('should return false for :in-range on input in disabled fieldset', () => {
+      const leaf = {
+        children: null,
+        name: 'in-range',
+        type: PS_CLASS_SELECTOR
+      };
+      const field = document.createElement('fieldset');
+      const node = document.createElement('input');
+      node.setAttribute('type', 'number');
+      node.setAttribute('min', '1');
+      node.setAttribute('max', '10');
+      node.value = '1';
+      field.appendChild(node);
+      field.setAttribute('disabled', 'disabled');
+      const parent = document.getElementById('div0');
+      parent.appendChild(field);
+      const evaluator = new Evaluator(window);
+      evaluator.setup(':in-range', node);
+      const res = evaluator.matchPseudoClassSelector(leaf, node, {});
+      assert.strictEqual(res, false, 'result');
+    });
+
+    it('should return false for :out-of-range on input in disabled fieldset', () => {
+      const leaf = {
+        children: null,
+        name: 'out-of-range',
+        type: PS_CLASS_SELECTOR
+      };
+      const field = document.createElement('fieldset');
+      const node = document.createElement('input');
+      node.setAttribute('type', 'number');
+      node.setAttribute('min', '1');
+      node.setAttribute('max', '10');
+      node.value = '11';
+      field.appendChild(node);
+      field.setAttribute('disabled', 'disabled');
+      const parent = document.getElementById('div0');
+      parent.appendChild(field);
       const evaluator = new Evaluator(window);
       evaluator.setup(':out-of-range', node);
       const res = evaluator.matchPseudoClassSelector(leaf, node, {});

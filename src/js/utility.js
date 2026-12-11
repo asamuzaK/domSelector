@@ -570,6 +570,36 @@ export const isContentEditable = node => {
 };
 
 /**
+ * Check if a node is disabled by an ancestor fieldset.
+ * @see https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#concept-fe-disabled
+ * @param {Element} node - The Element node.
+ * @returns {boolean} - True if an ancestor fieldset disables the node.
+ */
+export const isInDisabledFieldset = node => {
+  let current = node.parentNode;
+  while (current) {
+    if (current.localName === 'fieldset') {
+      if (current.disabled || current.hasAttribute('disabled')) {
+        let legend;
+        let element = current.firstElementChild;
+        while (element) {
+          if (element.localName === 'legend') {
+            legend = element;
+            break;
+          }
+          element = element.nextElementSibling;
+        }
+        if (!legend || !legend.contains(node)) {
+          return true;
+        }
+      }
+    }
+    current = current.parentNode;
+  }
+  return false;
+};
+
+/**
  * Check if a node is visible.
  * @param {Element} node - The Element node.
  * @returns {boolean} - True if the node is visible.

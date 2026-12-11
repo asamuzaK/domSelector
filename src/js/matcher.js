@@ -11,6 +11,7 @@ import {
   getType,
   isContentEditable,
   isHTMLElement,
+  isInDisabledFieldset,
   isNamespaceDeclared
 } from './utility.js';
 
@@ -289,7 +290,8 @@ export const matchRangePseudoClass = (astName, node, keys) => {
     localName === 'input' &&
     !(node.readOnly || node.hasAttribute('readonly')) &&
     !(node.disabled || node.hasAttribute('disabled')) &&
-    keys.has(attrType)
+    keys.has(attrType) &&
+    !isInDisabledFieldset(node)
   ) {
     const flowed = node.validity.rangeUnderflow || node.validity.rangeOverflow;
     if (astName === 'out-of-range') {
@@ -325,7 +327,8 @@ export const matchReadOnlyPseudoClass = (astName, node) => {
           node.readOnly ||
           node.hasAttribute('readonly') ||
           node.disabled ||
-          node.hasAttribute('disabled');
+          node.hasAttribute('disabled') ||
+          isInDisabledFieldset(node);
       } else {
         // Non-editable input types are always read-only
         isReadOnly = true;

@@ -922,6 +922,51 @@ describe('nwsapi', () => {
         document.body.removeChild(inputCheckbox);
         document.body.removeChild(div);
       });
+
+      it('should evaluate :read-only and :read-write in disabled fieldset', () => {
+        const fieldset = document.createElement('fieldset');
+        const legend = document.createElement('legend');
+        const inputLegend = document.createElement('input');
+        const inputText = document.createElement('input');
+        const textarea = document.createElement('textarea');
+        legend.appendChild(inputLegend);
+        fieldset.appendChild(legend);
+        fieldset.appendChild(inputText);
+        fieldset.appendChild(textarea);
+        fieldset.disabled = true;
+        document.body.appendChild(fieldset);
+        assert.strictEqual(
+          api.match(':read-write', inputText),
+          false,
+          'Text input in disabled fieldset is not read-write'
+        );
+        assert.strictEqual(
+          api.match(':read-only', inputText),
+          true,
+          'Text input in disabled fieldset is read-only'
+        );
+        assert.strictEqual(
+          api.match(':read-write', textarea),
+          false,
+          'Textarea in disabled fieldset is not read-write'
+        );
+        assert.strictEqual(
+          api.match(':read-only', textarea),
+          true,
+          'Textarea in disabled fieldset is read-only'
+        );
+        assert.strictEqual(
+          api.match(':read-write', inputLegend),
+          true,
+          'Text input in first legend is read-write'
+        );
+        assert.strictEqual(
+          api.match(':read-only', inputLegend),
+          false,
+          'Text input in first legend is not read-only'
+        );
+        document.body.removeChild(fieldset);
+      });
     });
 
     describe('Error Handling', () => {
