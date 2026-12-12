@@ -1257,9 +1257,9 @@ export class PseudoClassEvaluator {
       const initialPoolIndex = this.#setPoolIndex;
       let currentNodes = this.#acquireSet();
       currentNodes.add(node);
-      for (let j = lastIndex - 1; j >= 0; j--) {
-        const twig = branch[j];
-        const isLastStep = j === 0;
+      for (let i = lastIndex - 1; i >= 0; i--) {
+        const twig = branch[i];
+        const isLastStep = i === 0;
         const nextNodes = isLastStep ? null : this.#acquireSet();
         let hasMatch = false;
         opt.dir = DIR_PREV;
