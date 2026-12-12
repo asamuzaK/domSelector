@@ -1028,17 +1028,17 @@ export class PseudoClassEvaluator {
   }
 
   /**
-   * Checks if a node is a candidate for constraint validation that does not
-   * satisfy its constraints.
+   * Checks if a node leaves its form or fieldset valid: it is not a candidate
+   * for constraint validation, or it satisfies its constraints.
    * @private
    * @param {Element} node - The Element node.
-   * @returns {boolean} True if the node is an invalid candidate.
+   * @returns {boolean} True if the node leaves its form or fieldset valid.
    */
-  #isInvalidCandidate(node) {
+  #isValidCandidate(node) {
     return (
-      KEYS_FORM_PS_VALID.has(node.localName) &&
-      !this.#satisfiesConstraints(node) &&
-      !isBarredFromConstraintValidation(node)
+      !KEYS_FORM_PS_VALID.has(node.localName) ||
+      this.#satisfiesConstraints(node) ||
+      isBarredFromConstraintValidation(node)
     );
   }
 
@@ -1070,7 +1070,7 @@ export class PseudoClassEvaluator {
         while (refNode) {
           // A descendant of a form can be owned by another form.
           if (
-            this.#isInvalidCandidate(refNode) &&
+            !this.#isValidCandidate(refNode) &&
             (!isForm || getFormOwner(refNode) === node)
           ) {
             valid = false;
@@ -1085,7 +1085,7 @@ export class PseudoClassEvaluator {
             if (
               control.hasAttribute('form') &&
               !node.contains(control) &&
-              this.#isInvalidCandidate(control)
+              !this.#isValidCandidate(control)
             ) {
               valid = false;
               break;
