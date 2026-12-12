@@ -2354,6 +2354,37 @@ describe('DOMSelector', () => {
       );
     });
 
+    it('should not match range pseudo-classes on non-HTML input elements', () => {
+      const div0 = document.getElementById('div0');
+      const svgInput = document.createElementNS(
+        'http://www.w3.org/2000/svg',
+        'input'
+      );
+      const nullInput = document.createElementNS(null, 'input');
+      for (const node of [svgInput, nullInput]) {
+        node.setAttribute('type', 'number');
+        node.setAttribute('min', '1');
+        node.setAttribute('max', '5');
+        node.setAttribute('value', '9');
+        div0.appendChild(node);
+      }
+      const htmlInput = document.createElement('input');
+      htmlInput.setAttribute('type', 'range');
+      div0.appendChild(htmlInput);
+      const domSelector = new DOMSelector(window);
+      assert.strictEqual(domSelector.matches(':in-range', svgInput), false);
+      assert.strictEqual(domSelector.matches(':out-of-range', svgInput), false);
+      assert.strictEqual(
+        domSelector.matches(':out-of-range', nullInput),
+        false
+      );
+      assert.strictEqual(domSelector.closest(':in-range', nullInput), null);
+      assert.deepEqual(domSelector.querySelectorAll(':in-range', div0), [
+        htmlInput
+      ]);
+      assert.deepEqual(domSelector.querySelectorAll(':out-of-range', div0), []);
+    });
+
     it('should match pseudo-class names case-insensitively', () => {
       const ul1 = document.getElementById('ul1');
       const li1 = document.getElementById('li1');

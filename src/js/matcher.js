@@ -23,6 +23,7 @@ import {
   LANG_PART,
   LANG_PART_SKIP,
   NOT_SUPPORTED_ERR,
+  NS_HTML,
   PS_ELEMENT_SELECTOR,
   STRING,
   SYNTAX_ERR
@@ -284,10 +285,11 @@ export const matchPlaceholderShownPseudoClass = (node, keys) => {
  * @returns {boolean} True if matches, otherwise false.
  */
 export const matchRangePseudoClass = (astName, node, keys) => {
-  const { localName } = node;
+  const { localName, namespaceURI } = node;
   const attrType = node.getAttribute('type');
   if (
     localName === 'input' &&
+    namespaceURI === NS_HTML &&
     !(node.readOnly || node.hasAttribute('readonly')) &&
     !(node.disabled || node.hasAttribute('disabled')) &&
     keys.has(attrType) &&
