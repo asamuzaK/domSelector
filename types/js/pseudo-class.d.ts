@@ -5,6 +5,7 @@ export declare class PseudoClassEvaluator {
     reset(): void;
     matchPseudoClassSelector(ast: import('css-tree').CssNode, node: Element, opt?: import('../index.js').FindOptions): boolean;
     private #evaluateLogicalPseudo;
+    private #createTwigBranch;
     private #evaluatePseudoClassFunc;
     private #matchActivePseudoClass;
     private #matchDefaultPseudoClass;
@@ -21,6 +22,7 @@ export declare class PseudoClassEvaluator {
     private #matchAnPlusB;
     private #getSelectorBranches;
     private #filterNthChildOfSelectorBranches;
+    private #matchTwigBranch;
     private #matchLogicalPseudoFunc;
     private #evaluateHasPseudo;
     private #buildHasAllowlist;

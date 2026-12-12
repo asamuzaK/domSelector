@@ -413,8 +413,6 @@ export class PseudoClassEvaluator {
     const l = branches.length;
     for (let i = 0; i < l; i++) {
       const leaves = branches[i];
-      const branch = [];
-      const leavesSet = new Set();
       const leavesLen = leaves.length;
       if (!isInvalidShadow && astName !== 'has') {
         if (leavesLen > 1) {
@@ -426,24 +424,37 @@ export class PseudoClassEvaluator {
           }
         }
       }
-      for (let j = 0; j < leavesLen; j++) {
-        const item = leaves[j];
-        if (item.type === COMBINATOR) {
-          branch.push({ combo: item, leaves: [...leavesSet] });
-          leavesSet.clear();
-        } else {
-          leavesSet.add(item);
-        }
-        if (j === leavesLen - 1) {
-          branch.push({ combo: null, leaves: [...leavesSet] });
-          leavesSet.clear();
-        }
-      }
-      twigBranches.push(branch);
+      twigBranches.push(this.#createTwigBranch(leaves));
     }
     const astData = { astName, isInvalidShadow, twigBranches };
     this.#astCache.set(ast, astData);
     return this.#matchLogicalPseudoFunc(astData, node, opt);
+  }
+
+  /**
+   * Splits the leaves of a complex selector into twigs at each combinator.
+   * @private
+   * @param {Array<import('css-tree').CssNode>} leaves - The AST leaves.
+   * @returns {Array<object>} The twig branch.
+   */
+  #createTwigBranch(leaves) {
+    const branch = [];
+    const leavesSet = new Set();
+    const l = leaves.length;
+    for (let i = 0; i < l; i++) {
+      const item = leaves[i];
+      if (item.type === COMBINATOR) {
+        branch.push({ combo: item, leaves: [...leavesSet] });
+        leavesSet.clear();
+      } else {
+        leavesSet.add(item);
+      }
+      if (i === l - 1) {
+        branch.push({ combo: null, leaves: [...leavesSet] });
+        leavesSet.clear();
+      }
+    }
+    return branch;
   }
 
   /**
@@ -1194,7 +1205,7 @@ export class PseudoClassEvaluator {
    * Gets selector branches from cache or parses them.
    * @private
    * @param {import('css-tree').CssNode} selector - The AST.
-   * @returns {Array<Array<import('css-tree').CssNode>>} The selector branches.
+   * @returns {Array<Array<object>>} The twig branches.
    */
   #getSelectorBranches(selector) {
     let branches = this.#astCache.get(selector);
@@ -1202,7 +1213,9 @@ export class PseudoClassEvaluator {
       return branches;
     }
     const walkedResult = walkAST(selector);
-    branches = walkedResult.branches;
+    branches = walkedResult.branches.map(leaves =>
+      this.#createTwigBranch(leaves)
+    );
     this.#astCache.set(selector, branches);
     return branches;
   }
@@ -1210,20 +1223,75 @@ export class PseudoClassEvaluator {
   /**
    * Checks if a node matches any of the given selector branches.
    * @private
-   * @param {Array<Array<import('css-tree').CssNode>>} branches - The selector branches to test.
+   * @param {Array<Array<object>>} branches - The twig branches to test.
    * @param {Element} node - The element node to match against.
    * @param {import('../index.js').FindOptions} opt - Options.
    * @returns {boolean} True if any branch matches, otherwise false.
    */
   #filterNthChildOfSelectorBranches(branches, node, opt) {
+    const prevDir = opt.dir;
     let filterMatch = false;
     for (const branch of branches) {
-      if (this.#evaluator.matchLeaves(branch, node, opt)) {
+      if (this.#matchTwigBranch(branch, node, opt)) {
         filterMatch = true;
         break;
       }
     }
+    opt.dir = prevDir;
     return filterMatch;
+  }
+
+  /**
+   * Matches a twig branch, walking its combinators from right to left.
+   * @private
+   * @param {Array<object>} branch - The twig branch.
+   * @param {Element} node - The Element node.
+   * @param {import('../index.js').FindOptions} opt - Options.
+   * @returns {boolean} True if matches, otherwise false.
+   */
+  #matchTwigBranch(branch, node, opt) {
+    const lastIndex = branch.length - 1;
+    const { leaves } = branch[lastIndex];
+    let bool = this.#evaluator.matchLeaves(leaves, node, opt);
+    if (bool && lastIndex > 0) {
+      const initialPoolIndex = this.#setPoolIndex;
+      let currentNodes = this.#acquireSet();
+      currentNodes.add(node);
+      for (let i = lastIndex - 1; i >= 0; i--) {
+        const twig = branch[i];
+        const isLastStep = i === 0;
+        const nextNodes = isLastStep ? null : this.#acquireSet();
+        let hasMatch = false;
+        opt.dir = DIR_PREV;
+        for (const nextNode of currentNodes) {
+          for (const matchedNode of this.#evaluator.yieldCombinatorMatches(
+            twig,
+            nextNode,
+            opt
+          )) {
+            hasMatch = true;
+            if (isLastStep) {
+              break;
+            }
+            nextNodes.add(matchedNode);
+          }
+          if (isLastStep && hasMatch) {
+            break;
+          }
+        }
+        if (!hasMatch) {
+          bool = false;
+          break;
+        }
+        if (isLastStep) {
+          bool = true;
+        } else {
+          currentNodes = nextNodes;
+        }
+      }
+      this.#setPoolIndex = initialPoolIndex;
+    }
+    return bool;
   }
 
   /**
@@ -1252,48 +1320,7 @@ export class PseudoClassEvaluator {
     const l = twigBranches.length;
     let bool = false;
     for (let i = 0; i < l; i++) {
-      const branch = twigBranches[i];
-      const lastIndex = branch.length - 1;
-      const { leaves } = branch[lastIndex];
-      bool = this.#evaluator.matchLeaves(leaves, node, opt);
-      if (bool && lastIndex > 0) {
-        const initialPoolIndex = this.#setPoolIndex;
-        let currentNodes = this.#acquireSet();
-        currentNodes.add(node);
-        for (let j = lastIndex - 1; j >= 0; j--) {
-          const twig = branch[j];
-          const isLastStep = j === 0;
-          const nextNodes = isLastStep ? null : this.#acquireSet();
-          let hasMatch = false;
-          opt.dir = DIR_PREV;
-          for (const nextNode of currentNodes) {
-            for (const matchedNode of this.#evaluator.yieldCombinatorMatches(
-              twig,
-              nextNode,
-              opt
-            )) {
-              hasMatch = true;
-              if (isLastStep) {
-                break;
-              }
-              nextNodes.add(matchedNode);
-            }
-            if (isLastStep && hasMatch) {
-              break;
-            }
-          }
-          if (!hasMatch) {
-            bool = false;
-            break;
-          }
-          if (isLastStep) {
-            bool = true;
-          } else {
-            currentNodes = nextNodes;
-          }
-        }
-        this.#setPoolIndex = initialPoolIndex;
-      }
+      bool = this.#matchTwigBranch(twigBranches[i], node, opt);
       if (bool) {
         break;
       }

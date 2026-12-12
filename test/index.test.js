@@ -1057,6 +1057,29 @@ describe('DOMSelector', () => {
       assert.strictEqual(domSelector.matches('li:nth-child(n+ 2)', li2), true);
     });
 
+    it('should match :nth-child() with complex selector in of S', () => {
+      const p2 = document.getElementById('p2');
+      const p3 = document.getElementById('p3');
+      const dd2 = document.getElementById('dd2');
+      const domSelector = new DOMSelector(window);
+      assert.strictEqual(
+        domSelector.matches(':nth-child(2 of .foo > p)', p2),
+        true
+      );
+      assert.strictEqual(
+        domSelector.matches(':nth-child(2 of .foo > p)', p3),
+        false
+      );
+      assert.strictEqual(
+        domSelector.matches(':nth-child(2 of dt ~ dd)', dd2),
+        true
+      );
+      assert.strictEqual(
+        domSelector.matches(':nth-last-child(1 of p + p)', p3),
+        true
+      );
+    });
+
     it('should return true for matching descendant selector', () => {
       const div = document.createElement('div');
       div.id = 'main';
@@ -2354,6 +2377,26 @@ describe('DOMSelector', () => {
         [document.getElementById('div2')]
       );
       assert.deepEqual(domSelector.querySelectorAll('li::BEFORE', ul1), []);
+    });
+
+    it('should query elements matching :nth-child() with complex of S', () => {
+      const domSelector = new DOMSelector(window);
+      assert.deepEqual(
+        domSelector.querySelectorAll(':nth-child(1 of .foo > p)', document),
+        [document.getElementById('p1'), document.getElementById('p4')]
+      );
+      assert.deepEqual(
+        domSelector.querySelectorAll(':nth-last-child(1 of p + p)', document),
+        [
+          document.getElementById('p3'),
+          document.getElementById('p6'),
+          document.getElementById('p9')
+        ]
+      );
+      assert.deepEqual(
+        domSelector.querySelectorAll('dd:nth-child(odd of dt ~ dd)', document),
+        [document.getElementById('dd1'), document.getElementById('dd3')]
+      );
     });
 
     it('should throw DOMException for invalid selector', () => {
