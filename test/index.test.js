@@ -2296,6 +2296,59 @@ describe('DOMSelector', () => {
   });
 
   describe('querySelectorAll', () => {
+    it('should not match controls barred from constraint validation as valid or invalid', () => {
+      const div0 = document.getElementById('div0');
+      div0.innerHTML = `<form id="form">
+          <fieldset id="fs" disabled>
+            <legend><input id="legendInput" required value="foo"></legend>
+            <input id="input" required><textarea id="textarea" required></textarea>
+          </fieldset>
+          <input id="readonly" required readonly>
+          <input id="hidden" type="hidden" required>
+          <button id="button" type="button"></button>
+          <datalist><input id="datalistInput" required></datalist>
+          <output id="output"></output>
+        </form>`;
+      const form = document.getElementById('form');
+      const fs = document.getElementById('fs');
+      const legendInput = document.getElementById('legendInput');
+      const input = document.getElementById('input');
+      const textarea = document.getElementById('textarea');
+      const domSelector = new DOMSelector(window);
+      assert.deepEqual(domSelector.querySelectorAll(':valid', div0), [
+        form,
+        fs,
+        legendInput
+      ]);
+      assert.deepEqual(domSelector.querySelectorAll(':invalid', div0), []);
+      assert.strictEqual(domSelector.querySelector(':invalid', div0), null);
+      assert.strictEqual(domSelector.matches(':valid', input), false);
+      assert.strictEqual(domSelector.matches(':invalid', textarea), false);
+      assert.strictEqual(domSelector.closest(':invalid', input), null);
+      assert.strictEqual(domSelector.closest(':valid', input), fs);
+    });
+
+    it('should match :invalid on form owning an invalid control elsewhere', () => {
+      const div0 = document.getElementById('div0');
+      div0.innerHTML = `<form id="form1"><textarea required readonly></textarea>
+          <button id="button" commandfor="dialog" command="show-modal"></button>
+        </form>
+        <form id="form2"><input id="input" required form="form1"></form>
+        <dialog id="dialog"></dialog>`;
+      const form1 = document.getElementById('form1');
+      const form2 = document.getElementById('form2');
+      const button = document.getElementById('button');
+      const input = document.getElementById('input');
+      button.setCustomValidity('foo');
+      const domSelector = new DOMSelector(window);
+      assert.deepEqual(domSelector.querySelectorAll(':invalid', div0), [
+        form1,
+        input
+      ]);
+      assert.strictEqual(domSelector.matches(':valid', form2), true);
+      assert.strictEqual(domSelector.closest(':invalid', button), form1);
+    });
+
     it('should not match controls in disabled fieldset as read-write or in range', () => {
       const div0 = document.getElementById('div0');
       div0.innerHTML = `<fieldset id="fs" disabled>
