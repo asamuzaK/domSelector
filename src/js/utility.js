@@ -262,9 +262,11 @@ export const isHTMLElement = node => {
  * @param {Element} node - The Element node.
  * @param {object} [opt] - Options.
  * @param {boolean} [opt.formAssociated] - True if the node is form associated.
+ * @param {Window} [opt.window] - The Window object, used when the node's
+ *   document has none.
  * @returns {boolean} - True if it's the custom element.
  */
-export const isCustomElement = (node, { formAssociated } = {}) => {
+export const isCustomElement = (node, { formAssociated, window } = {}) => {
   if (!node?.nodeType) {
     throw new TypeError(`Unexpected type ${getType(node)}`);
   }
@@ -272,17 +274,23 @@ export const isCustomElement = (node, { formAssociated } = {}) => {
     return false;
   }
   const { localName, ownerDocument } = node;
-  const window = ownerDocument.defaultView;
+  const { defaultView } = ownerDocument;
+  // A document without a window has no global customElements registry.
+  // Unless a scoped registry is attached, which this function does not read,
+  // an element in it is custom only if it was upgraded before it was moved
+  // there, since adopting keeps its custom element state.
+  const registry = (defaultView ?? window)?.customElements;
+  if (!registry) {
+    return false;
+  }
   let elmConstructor;
   const attr = node.getAttribute('is');
   if (attr) {
-    elmConstructor =
-      isCustomElementName(attr) && window.customElements.get(attr);
+    elmConstructor = isCustomElementName(attr) && registry.get(attr);
   } else {
-    elmConstructor =
-      isCustomElementName(localName) && window.customElements.get(localName);
+    elmConstructor = isCustomElementName(localName) && registry.get(localName);
   }
-  if (elmConstructor) {
+  if (elmConstructor && (defaultView || node instanceof elmConstructor)) {
     if (formAssociated) {
       return !!elmConstructor.formAssociated;
     }
@@ -722,6 +730,10 @@ export const isFocusableArea = node => {
     return false;
   }
   const window = node.ownerDocument.defaultView;
+  // Nothing in a document without a browsing context can be focused.
+  if (!window) {
+    return false;
+  }
   if (node instanceof window.HTMLElement) {
     if (Number.isInteger(parseInt(node.getAttribute('tabindex')))) {
       return true;
