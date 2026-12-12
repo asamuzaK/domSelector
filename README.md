@@ -26,10 +26,8 @@ import { JSDOM } from 'jsdom';
 
 const { window } = new JSDOM();
 
-// Destructuring methods (all methods are bound to the instance)
-const {
-  check, closest, extractSubjects, matches, querySelector, querySelectorAll, supports
-} = new DOMSelector(window);
+const domSelector = new DOMSelector(window);
+const node = domSelector.querySelector('body', window.document);
 ```
 
 ## API
