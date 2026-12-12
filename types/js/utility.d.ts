@@ -13,6 +13,8 @@ export declare const getDirectionality: (node: Element, dirCache?: WeakMap<Eleme
 export declare const getLanguageAttribute: (node: Element, langCache?: WeakMap<Element, string>) => string | null;
 export declare const isContentEditable: (node: Element) => boolean;
 export declare const isInDisabledFieldset: (node: Element) => boolean;
+export declare const isBarredFromConstraintValidation: (node: Element) => boolean;
+export declare const getFormOwner: (node: Element) => Element | null;
 export declare const isVisible: (node: Element) => boolean;
 export declare const isFocusVisible: (node: Element) => boolean;
 export declare const isFocusableArea: (node: Element) => boolean;

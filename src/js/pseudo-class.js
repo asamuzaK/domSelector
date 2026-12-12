@@ -20,6 +20,8 @@ import {
   canUseFastTagSearch,
   findBestSeed,
   generateException,
+  getFormOwner,
+  isBarredFromConstraintValidation,
   isCustomElement,
   isFocusVisible,
   isFocusableArea,
@@ -1009,6 +1011,38 @@ export class PseudoClassEvaluator {
   }
 
   /**
+   * Checks if a form part satisfies its constraints.
+   * @private
+   * @param {Element} node - The Element node.
+   * @returns {boolean} True if the node satisfies its constraints.
+   */
+  #satisfiesConstraints(node) {
+    let { valid } = node.validity;
+    if (valid && node.maxLength >= 0) {
+      valid = node.maxLength >= node.value.length;
+    }
+    if (valid && node.minLength >= 0) {
+      valid = node.minLength <= node.value.length;
+    }
+    return valid;
+  }
+
+  /**
+   * Checks if a node is a candidate for constraint validation that does not
+   * satisfy its constraints.
+   * @private
+   * @param {Element} node - The Element node.
+   * @returns {boolean} True if the node is an invalid candidate.
+   */
+  #isInvalidCandidate(node) {
+    return (
+      KEYS_FORM_PS_VALID.has(node.localName) &&
+      !this.#satisfiesConstraints(node) &&
+      !isBarredFromConstraintValidation(node)
+    );
+  }
+
+  /**
    * Evaluates the :valid and :invalid pseudo-classes.
    * @private
    * @param {string} astName - The name of the pseudo-class.
@@ -1018,14 +1052,9 @@ export class PseudoClassEvaluator {
   #matchValidityPseudoClass(astName, node) {
     const { localName } = node;
     if (KEYS_FORM_PS_VALID.has(localName)) {
-      let { valid } = node.validity;
-      if (valid && node.maxLength >= 0) {
-        valid = node.maxLength >= node.value.length;
-      }
-      if (valid && node.minLength >= 0) {
-        valid = node.minLength <= node.value.length;
-      }
-      return astName === 'invalid' ? !valid : valid;
+      const valid = this.#satisfiesConstraints(node);
+      const matched = astName === 'invalid' ? !valid : valid;
+      return matched && !isBarredFromConstraintValidation(node);
     }
     if (localName === 'form' || localName === 'fieldset') {
       if (!this.#psValidCache) {
@@ -1033,24 +1062,35 @@ export class PseudoClassEvaluator {
       }
       let valid = this.#psValidCache.get(node);
       if (valid === undefined) {
+        const isForm = localName === 'form';
         const walker = this.#evaluator.createTreeWalker(node, { force: true });
         let refNode = traverseNode(node, walker);
         refNode = walker.firstChild();
         valid = true;
         while (refNode) {
-          if (KEYS_FORM_PS_VALID.has(refNode.localName)) {
-            valid = refNode.validity.valid;
-            if (valid && refNode.maxLength >= 0) {
-              valid = refNode.maxLength >= refNode.value.length;
-            }
-            if (valid && refNode.minLength >= 0) {
-              valid = refNode.minLength <= refNode.value.length;
-            }
-            if (!valid) {
+          // A descendant of a form can be owned by another form.
+          if (
+            this.#isInvalidCandidate(refNode) &&
+            (!isForm || getFormOwner(refNode) === node)
+          ) {
+            valid = false;
+            break;
+          }
+          refNode = walker.nextNode();
+        }
+        // A connected form also owns the controls elsewhere that refer to it
+        // through the form attribute.
+        if (valid && isForm && node.id && node.isConnected) {
+          for (const control of node.elements) {
+            if (
+              control.hasAttribute('form') &&
+              !node.contains(control) &&
+              this.#isInvalidCandidate(control)
+            ) {
+              valid = false;
               break;
             }
           }
-          refNode = walker.nextNode();
         }
         this.#psValidCache.set(node, valid);
       }

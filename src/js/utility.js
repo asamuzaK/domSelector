@@ -34,6 +34,7 @@ import {
 } from './constant.js';
 const KEYS_DIR_AUTO = new Set([...INPUT_BUTTON, ...INPUT_TEXT, 'hidden']);
 const KEYS_DIR_LTR = new Set(INPUT_LTR);
+const KEYS_INPUT_BARRED = new Set(['button', 'hidden', 'reset']);
 const KEYS_INPUT_EDIT = new Set(INPUT_EDIT);
 const KEYS_NODE_DIR_EXCLUDE = new Set(['bdi', 'script', 'style', 'textarea']);
 const KEYS_NODE_FOCUSABLE = new Set(['button', 'select', 'textarea']);
@@ -597,6 +598,74 @@ export const isInDisabledFieldset = node => {
     current = current.parentNode;
   }
   return false;
+};
+
+/**
+ * Check if a form control is barred from constraint validation.
+ * @see https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#barred-from-constraint-validation
+ * @param {Element} node - The Element node.
+ * @returns {boolean} - True if the node is barred from constraint validation.
+ */
+export const isBarredFromConstraintValidation = node => {
+  const { localName } = node;
+  if (localName === 'button') {
+    // jsdom does not implement the Auto state of the type attribute.
+    if (
+      node.type !== 'submit' ||
+      (!/^submit$/i.test(node.getAttribute('type') ?? '') &&
+        (node.hasAttribute('command') ||
+          node.hasAttribute('commandfor') ||
+          node.parentNode?.localName === 'select'))
+    ) {
+      return true;
+    }
+  } else if (localName === 'input' || localName === 'textarea') {
+    if (node.readOnly || node.hasAttribute('readonly')) {
+      return true;
+    }
+    if (localName === 'input' && KEYS_INPUT_BARRED.has(node.type)) {
+      return true;
+    }
+  }
+  if (
+    node.disabled ||
+    node.hasAttribute('disabled') ||
+    isInDisabledFieldset(node)
+  ) {
+    return true;
+  }
+  let current = node.parentNode;
+  while (current) {
+    if (current.localName === 'datalist') {
+      return true;
+    }
+    current = current.parentNode;
+  }
+  return false;
+};
+
+/**
+ * Get the form owner of a form control.
+ * @see https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#reset-the-form-owner
+ * @param {Element} node - The Element node.
+ * @returns {?Element} - The form owner, or null if there is none.
+ */
+export const getFormOwner = node => {
+  if (node.hasAttribute('form') && node.isConnected) {
+    const id = node.getAttribute('form');
+    const form = id ? node.getRootNode().getElementById(id) : null;
+    return form?.localName === 'form' && form.namespaceURI === NS_HTML
+      ? form
+      : null;
+  }
+  let current = node.parentNode;
+  while (current) {
+    if (current.localName === 'form' && current.namespaceURI === NS_HTML) {
+      return current;
+    }
+    current = current.parentNode;
+  }
+  return null;
 };
 
 /**
