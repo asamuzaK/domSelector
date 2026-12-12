@@ -1493,6 +1493,108 @@ describe('utility functions', () => {
     });
   });
 
+  describe('is in disabled fieldset', () => {
+    const func = util.isInDisabledFieldset;
+
+    it('should return false for detached input', () => {
+      const node = document.createElement('input');
+      const res = func(node);
+      assert.strictEqual(res, false, 'result');
+    });
+
+    it('should return false for input not in fieldset', () => {
+      const node = document.createElement('input');
+      const parent = document.getElementById('div0');
+      parent.appendChild(node);
+      const res = func(node);
+      assert.strictEqual(res, false, 'result');
+    });
+
+    it('should return false for input in enabled fieldset', () => {
+      const field = document.createElement('fieldset');
+      const node = document.createElement('input');
+      field.appendChild(node);
+      const parent = document.getElementById('div0');
+      parent.appendChild(field);
+      const res = func(node);
+      assert.strictEqual(res, false, 'result');
+    });
+
+    it('should return true for input in disabled fieldset', () => {
+      const field = document.createElement('fieldset');
+      const div = document.createElement('div');
+      const node = document.createElement('input');
+      div.appendChild(node);
+      field.appendChild(div);
+      field.setAttribute('disabled', 'disabled');
+      const parent = document.getElementById('div0');
+      parent.appendChild(field);
+      const res = func(node);
+      assert.strictEqual(res, true, 'result');
+    });
+
+    it('should return false for input nested in first legend', () => {
+      const field = document.createElement('fieldset');
+      const legend = document.createElement('legend');
+      const span = document.createElement('span');
+      const node = document.createElement('input');
+      span.appendChild(node);
+      legend.appendChild(span);
+      field.appendChild(legend);
+      field.setAttribute('disabled', 'disabled');
+      const parent = document.getElementById('div0');
+      parent.appendChild(field);
+      const res = func(node);
+      assert.strictEqual(res, false, 'result');
+    });
+
+    it('should return false for input in first legend after other child', () => {
+      const field = document.createElement('fieldset');
+      const div = document.createElement('div');
+      const legend = document.createElement('legend');
+      const node = document.createElement('input');
+      legend.appendChild(node);
+      field.appendChild(div);
+      field.appendChild(legend);
+      field.setAttribute('disabled', 'disabled');
+      const parent = document.getElementById('div0');
+      parent.appendChild(field);
+      const res = func(node);
+      assert.strictEqual(res, false, 'result');
+    });
+
+    it('should return true for input in second legend', () => {
+      const field = document.createElement('fieldset');
+      const legend1 = document.createElement('legend');
+      const legend2 = document.createElement('legend');
+      const node = document.createElement('input');
+      legend2.appendChild(node);
+      field.appendChild(legend1);
+      field.appendChild(legend2);
+      field.setAttribute('disabled', 'disabled');
+      const parent = document.getElementById('div0');
+      parent.appendChild(field);
+      const res = func(node);
+      assert.strictEqual(res, true, 'result');
+    });
+
+    it('should return true for input in first legend of nested fieldset', () => {
+      const outer = document.createElement('fieldset');
+      const inner = document.createElement('fieldset');
+      const legend = document.createElement('legend');
+      const node = document.createElement('input');
+      legend.appendChild(node);
+      inner.appendChild(legend);
+      inner.setAttribute('disabled', 'disabled');
+      outer.appendChild(inner);
+      outer.setAttribute('disabled', 'disabled');
+      const parent = document.getElementById('div0');
+      parent.appendChild(outer);
+      const res = func(node);
+      assert.strictEqual(res, true, 'result');
+    });
+  });
+
   describe('is node visible', () => {
     const func = util.isVisible;
 

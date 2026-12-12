@@ -2296,6 +2296,41 @@ describe('DOMSelector', () => {
   });
 
   describe('querySelectorAll', () => {
+    it('should not match controls in disabled fieldset as read-write or in range', () => {
+      const div0 = document.getElementById('div0');
+      div0.innerHTML = `<fieldset id="fs" disabled>
+          <legend><input id="legendInput"></legend>
+          <input id="input"><textarea id="textarea"></textarea>
+          <input id="number1" type="number" min="1" max="5" value="3">
+          <input id="number2" type="number" min="1" max="5" value="9">
+        </fieldset>`;
+      const legendInput = document.getElementById('legendInput');
+      const input = document.getElementById('input');
+      const textarea = document.getElementById('textarea');
+      const number1 = document.getElementById('number1');
+      const number2 = document.getElementById('number2');
+      const domSelector = new DOMSelector(window);
+      assert.deepEqual(domSelector.querySelectorAll('#fs :read-write', div0), [
+        legendInput
+      ]);
+      assert.deepEqual(
+        domSelector.querySelectorAll('#fs :read-only:not(legend)', div0),
+        [input, textarea, number1, number2]
+      );
+      assert.deepEqual(domSelector.querySelectorAll('#fs :in-range', div0), []);
+      assert.deepEqual(
+        domSelector.querySelectorAll('#fs :out-of-range', div0),
+        []
+      );
+      assert.strictEqual(domSelector.matches(':read-write', input), false);
+      assert.strictEqual(domSelector.matches(':read-only', textarea), true);
+      assert.strictEqual(domSelector.closest(':read-write', input), null);
+      assert.strictEqual(
+        domSelector.closest(':read-write', legendInput),
+        legendInput
+      );
+    });
+
     it('should match pseudo-class names case-insensitively', () => {
       const ul1 = document.getElementById('ul1');
       const li1 = document.getElementById('li1');

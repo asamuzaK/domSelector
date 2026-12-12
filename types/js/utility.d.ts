@@ -12,6 +12,7 @@ export declare const getSlottedTextContent: (node: Element) => string | null;
 export declare const getDirectionality: (node: Element, dirCache?: WeakMap<Element, string>) => string | null;
 export declare const getLanguageAttribute: (node: Element, langCache?: WeakMap<Element, string>) => string | null;
 export declare const isContentEditable: (node: Element) => boolean;
+export declare const isInDisabledFieldset: (node: Element) => boolean;
 export declare const isVisible: (node: Element) => boolean;
 export declare const isFocusVisible: (node: Element) => boolean;
 export declare const isFocusableArea: (node: Element) => boolean;
