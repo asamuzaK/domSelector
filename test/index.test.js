@@ -2516,6 +2516,154 @@ describe('DOMSelector', () => {
       assert.strictEqual(domSelector.matches(':read-write', input), false);
     });
 
+    it('should match :link and :any-link on HTML and SVG links only', () => {
+      const div0 = document.getElementById('div0');
+      const htmlA = document.createElement('a');
+      const svgA = document.createElementNS('http://www.w3.org/2000/svg', 'a');
+      const svgArea = document.createElementNS(
+        'http://www.w3.org/2000/svg',
+        'area'
+      );
+      const nullA = document.createElementNS(null, 'a');
+      const p = document.createElement('p');
+      for (const node of [htmlA, svgA, svgArea, nullA]) {
+        node.setAttribute('href', '#foo');
+        div0.appendChild(node);
+      }
+      nullA.appendChild(p);
+      const domSelector = new DOMSelector(window);
+      assert.strictEqual(domSelector.matches(':any-link', svgA), true);
+      assert.strictEqual(domSelector.matches(':link', svgArea), false);
+      assert.strictEqual(domSelector.matches(':any-link', nullA), false);
+      assert.strictEqual(domSelector.matches(':link > p', p), false);
+      assert.strictEqual(domSelector.matches(':not(:any-link) > p', p), true);
+      assert.strictEqual(domSelector.closest(':any-link', p), null);
+      assert.strictEqual(domSelector.matches(':has(:link)', div0), true);
+      assert.deepEqual(domSelector.querySelectorAll(':any-link', div0), [
+        htmlA,
+        svgA
+      ]);
+      assert.deepEqual(
+        domSelector.querySelectorAll('*|a:is(:link)[*|href]', div0),
+        [htmlA, svgA]
+      );
+    });
+
+    it('should not match form pseudo-classes on other non-HTML elements', () => {
+      const div0 = document.getElementById('div0');
+      const svgDetails = document.createElementNS(
+        'http://www.w3.org/2000/svg',
+        'details'
+      );
+      const nullInput = document.createElementNS(null, 'input');
+      const svgSelect = document.createElementNS(
+        'http://www.w3.org/2000/svg',
+        'select'
+      );
+      const nullProgress = document.createElementNS(null, 'progress');
+      const span = document.createElement('span');
+      const form = document.createElement('form');
+      const svgButton = document.createElementNS(
+        'http://www.w3.org/2000/svg',
+        'button'
+      );
+      const button = document.createElement('button');
+      svgDetails.setAttribute('open', '');
+      svgSelect.setAttribute('required', '');
+      form.appendChild(svgButton);
+      form.appendChild(button);
+      div0.appendChild(svgDetails);
+      div0.appendChild(nullInput);
+      div0.appendChild(svgSelect);
+      div0.appendChild(nullProgress);
+      div0.appendChild(span);
+      div0.appendChild(form);
+      const domSelector = new DOMSelector(window);
+      assert.strictEqual(domSelector.matches(':open', svgDetails), false);
+      assert.strictEqual(domSelector.matches(':optional', nullInput), false);
+      assert.strictEqual(domSelector.matches(':required', svgSelect), false);
+      assert.strictEqual(
+        domSelector.matches(':indeterminate', nullProgress),
+        false
+      );
+      assert.strictEqual(
+        domSelector.matches(':indeterminate + span', span),
+        false
+      );
+      assert.strictEqual(domSelector.matches(':default', svgButton), false);
+      assert.strictEqual(domSelector.matches(':default', button), true);
+      assert.strictEqual(domSelector.closest(':default', button), button);
+      assert.strictEqual(domSelector.matches(':has(:required)', div0), false);
+      assert.deepEqual(
+        domSelector.querySelectorAll(
+          ':is(:open, :optional, :required, :indeterminate, :default)',
+          div0
+        ),
+        [button]
+      );
+      assert.deepEqual(
+        domSelector.querySelectorAll('*|*:not(:optional)', div0),
+        [
+          svgDetails,
+          nullInput,
+          svgSelect,
+          nullProgress,
+          span,
+          form,
+          svgButton,
+          button
+        ]
+      );
+    });
+
+    it('should match pseudo-classes on HTML and SVG elements in XML document', () => {
+      const doc = new window.DOMParser().parseFromString(
+        `<root xmlns="urn:x" xmlns:h="http://www.w3.org/1999/xhtml"
+          xmlns:svg="http://www.w3.org/2000/svg">
+          <h:a href="#foo"/>
+          <svg:a href="#foo"/>
+          <a href="#foo"/>
+          <h:details open=""/>
+          <details open=""/>
+          <h:input required=""/>
+          <input required=""/>
+          <h:progress/>
+          <progress/>
+        </root>`,
+        'application/xml'
+      );
+      const [htmlA, htmlDetails, htmlInput, htmlProgress] = [
+        'a',
+        'details',
+        'input',
+        'progress'
+      ].map(name =>
+        doc.getElementsByTagNameNS('http://www.w3.org/1999/xhtml', name).item(0)
+      );
+      const [svgA] = doc.getElementsByTagNameNS(
+        'http://www.w3.org/2000/svg',
+        'a'
+      );
+      const domSelector = new DOMSelector(window);
+      assert.deepEqual(domSelector.querySelectorAll(':any-link', doc), [
+        htmlA,
+        svgA
+      ]);
+      assert.deepEqual(domSelector.querySelectorAll(':link[*|href]', doc), [
+        htmlA,
+        svgA
+      ]);
+      assert.deepEqual(domSelector.querySelectorAll(':open', doc), [
+        htmlDetails
+      ]);
+      assert.deepEqual(domSelector.querySelectorAll(':required', doc), [
+        htmlInput
+      ]);
+      assert.deepEqual(domSelector.querySelectorAll(':indeterminate', doc), [
+        htmlProgress
+      ]);
+    });
+
     it('should match pseudo-class names case-insensitively', () => {
       const ul1 = document.getElementById('ul1');
       const li1 = document.getElementById('li1');

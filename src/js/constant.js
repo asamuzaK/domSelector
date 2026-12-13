@@ -306,3 +306,7 @@ export const KEYS_PS_ELEMENT_UNSUPPORTED = new Set([
 export const MIME_HTML = 'text/html';
 /** @type {string} */
 export const NS_HTML = 'http://www.w3.org/1999/xhtml';
+/** @type {string} */
+export const NS_MATHML = 'http://www.w3.org/1998/Math/MathML';
+/** @type {string} */
+export const NS_SVG = 'http://www.w3.org/2000/svg';

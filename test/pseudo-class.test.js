@@ -1011,6 +1011,114 @@ describe('PseudoClassEvaluator', () => {
       );
       form.remove();
     });
+
+    it('fails for elements not in HTML namespace', () => {
+      const ast = { name: 'default', type: PS_CLASS_SELECTOR };
+      for (const ns of ['http://www.w3.org/2000/svg', null]) {
+        const option = document.createElementNS(ns, 'option');
+        option.setAttribute('selected', '');
+        const checkbox = document.createElementNS(ns, 'input');
+        checkbox.setAttribute('type', 'checkbox');
+        checkbox.setAttribute('checked', '');
+        const button = document.createElementNS(ns, 'button');
+        const form2 = document.createElement('form');
+        form2.appendChild(option);
+        form2.appendChild(checkbox);
+        form2.appendChild(button);
+        document.getElementById('div0').appendChild(form2);
+        for (const node of [option, checkbox, button]) {
+          assert.strictEqual(
+            pseudoEvaluator.matchPseudoClassSelector(ast, node, {}),
+            false,
+            `fails for ${ns}|${node.localName}`
+          );
+        }
+        form2.remove();
+      }
+    });
+
+    it('skips submit buttons not in HTML namespace', () => {
+      const ast = { name: 'default', type: PS_CLASS_SELECTOR };
+      const form2 = document.createElement('form');
+      const svgButton = document.createElementNS(
+        'http://www.w3.org/2000/svg',
+        'button'
+      );
+      const button = document.createElement('button');
+      form2.appendChild(svgButton);
+      form2.appendChild(button);
+      const form3 = document.createElement('form');
+      const nullInput = document.createElementNS(null, 'input');
+      nullInput.setAttribute('type', 'submit');
+      const input = document.createElement('input');
+      input.setAttribute('type', 'submit');
+      form3.appendChild(nullInput);
+      form3.appendChild(input);
+      document.getElementById('div0').appendChild(form2);
+      document.getElementById('div0').appendChild(form3);
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(ast, button, {}),
+        true,
+        'matches <button> after SVG button'
+      );
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(ast, input, {}),
+        true,
+        'matches <input type="submit"> after null namespace input'
+      );
+      form2.remove();
+      form3.remove();
+    });
+
+    it('uses only a form in HTML namespace as the form owner', () => {
+      const ast = { name: 'default', type: PS_CLASS_SELECTOR };
+      const svgForm = document.createElementNS(
+        'http://www.w3.org/2000/svg',
+        'form'
+      );
+      const button = document.createElement('button');
+      svgForm.appendChild(button);
+      const form2 = document.createElement('form');
+      const button2 = document.createElement('button');
+      const nullForm = document.createElementNS(null, 'form');
+      const button3 = document.createElement('button');
+      nullForm.appendChild(button3);
+      form2.appendChild(button2);
+      form2.appendChild(nullForm);
+      document.getElementById('div0').appendChild(svgForm);
+      document.getElementById('div0').appendChild(form2);
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(ast, button, {}),
+        false,
+        'fails for <button> in SVG form only'
+      );
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(ast, button3, {}),
+        false,
+        'fails for second <button> of HTML form'
+      );
+      svgForm.remove();
+      form2.remove();
+    });
+
+    it('evaluates HTML elements in XML document', () => {
+      const ast = { name: 'default', type: PS_CLASS_SELECTOR };
+      const doc = new window.DOMParser().parseFromString(
+        `<root xmlns:h="http://www.w3.org/1999/xhtml">
+          <h:form><h:button/></h:form>
+        </root>`,
+        'application/xml'
+      );
+      const [button] = doc.getElementsByTagNameNS(
+        'http://www.w3.org/1999/xhtml',
+        'button'
+      );
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(ast, button, {}),
+        true,
+        'matches :default for HTML button'
+      );
+    });
   });
 
   describe('match :defined pseudo-class', () => {
@@ -2349,6 +2457,57 @@ describe('PseudoClassEvaluator', () => {
         pseudoEvaluator.matchPseudoClassSelector(ast, div, {}),
         false,
         'returns false for div element'
+      );
+    });
+
+    it('should return false for elements not in HTML namespace', () => {
+      for (const ns of ['http://www.w3.org/2000/svg', null]) {
+        const progress = document.createElementNS(ns, 'progress');
+        document.getElementById('div0').appendChild(progress);
+        assert.strictEqual(
+          pseudoEvaluator.matchPseudoClassSelector(ast, progress, {}),
+          false,
+          `returns false for ${ns}|progress`
+        );
+      }
+    });
+
+    it('evaluates radio buttons in a form not in HTML namespace', () => {
+      for (const ns of ['http://www.w3.org/2000/svg', null]) {
+        const nsForm = document.createElementNS(ns, 'form');
+        const radio1 = document.createElement('input');
+        radio1.type = 'radio';
+        radio1.name = `group-${ns}`;
+        nsForm.appendChild(radio1);
+        const radio2 = document.createElement('input');
+        radio2.type = 'radio';
+        radio2.name = `group-${ns}`;
+        radio2.checked = true;
+        document.getElementById('div0').appendChild(nsForm);
+        document.getElementById('div0').appendChild(radio2);
+        assert.strictEqual(
+          pseudoEvaluator.matchPseudoClassSelector(ast, radio1, {}),
+          false,
+          `returns false for radio in ${ns}|form when its group is checked`
+        );
+      }
+    });
+
+    it('evaluates HTML progress element in XML document', () => {
+      const doc = new window.DOMParser().parseFromString(
+        `<root xmlns:h="http://www.w3.org/1999/xhtml">
+          <h:progress/>
+        </root>`,
+        'application/xml'
+      );
+      const [progress] = doc.getElementsByTagNameNS(
+        'http://www.w3.org/1999/xhtml',
+        'progress'
+      );
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(ast, progress, {}),
+        true,
+        'returns true for HTML progress without value attribute'
       );
     });
 
