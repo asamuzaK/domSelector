@@ -1435,6 +1435,37 @@ describe('matcher', () => {
       const res = func('in-range', node, keys);
       assert.strictEqual(res, false, 'result');
     });
+
+    it('should return false for input element not in HTML namespace', () => {
+      const svgNode = document.createElementNS(
+        'http://www.w3.org/2000/svg',
+        'input'
+      );
+      const nullNsNode = document.createElementNS(null, 'input');
+      for (const node of [svgNode, nullNsNode]) {
+        node.setAttribute('type', 'number');
+        node.setAttribute('min', '1');
+        node.setAttribute('max', '10');
+        node.setAttribute('value', '50');
+        assert.strictEqual(func('in-range', node, keys), false, 'result');
+        assert.strictEqual(func('out-of-range', node, keys), false, 'result');
+      }
+    });
+
+    it('should return true for HTML input element in XML document', () => {
+      const doc = new window.DOMParser().parseFromString(
+        `<root xmlns:h="http://www.w3.org/1999/xhtml">
+          <h:input type="number" min="1" max="10" value="50"/>
+        </root>`,
+        'application/xml'
+      );
+      const [node] = doc.getElementsByTagNameNS(
+        'http://www.w3.org/1999/xhtml',
+        'input'
+      );
+      const res = func('out-of-range', node, keys);
+      assert.strictEqual(res, true, 'result');
+    });
   });
 
   describe('match read-only / read-write pseudo-class', () => {
