@@ -3331,6 +3331,64 @@ describe('DOMSelector', () => {
       const res = domSelector.querySelectorAll('[data-testid]', bodyImpl);
       assert.deepEqual(res, [child], 'result');
     });
+
+    it('should not throw on elements in document without browsing context', () => {
+      window.customElements.define(
+        'x-defined',
+        class extends window.HTMLElement {}
+      );
+      const doc = new window.DOMParser().parseFromString(
+        `<x-defined id="custom"></x-defined><p id="p" is="x-defined"></p>
+          <div id="div" tabindex="0"></div>`,
+        'text/html'
+      );
+      const custom = doc.getElementById('custom');
+      const p = doc.getElementById('p');
+      const div = doc.getElementById('div');
+      const domSelector = new DOMSelector(window);
+      assert.strictEqual(doc.defaultView, null);
+      assert.deepEqual(domSelector.querySelectorAll('body :defined', doc), [
+        div
+      ]);
+      assert.strictEqual(domSelector.matches(':defined', custom), false);
+      assert.strictEqual(domSelector.matches(':defined', p), false);
+      assert.strictEqual(domSelector.closest(':defined', custom), doc.body);
+      assert.deepEqual(domSelector.querySelectorAll(':enabled', doc), []);
+      assert.deepEqual(domSelector.querySelectorAll(':disabled', doc), []);
+      assert.strictEqual(domSelector.matches(':state(foo)', custom), false);
+      assert.deepEqual(domSelector.querySelectorAll(':focus', doc), []);
+      assert.deepEqual(domSelector.querySelectorAll(':focus-visible', doc), []);
+      assert.deepEqual(domSelector.querySelectorAll(':focus-within', doc), []);
+    });
+
+    it('should match upgraded custom element moved into document without browsing context', () => {
+      window.customElements.define(
+        'x-moved',
+        class extends window.HTMLElement {
+          static formAssociated = true;
+        }
+      );
+      const template = document.createElement('template');
+      const doc = new window.DOMParser().parseFromString('', 'text/html');
+      const domSelector = new DOMSelector(window);
+      for (const parent of [doc.body, template.content]) {
+        const node = document.createElement('x-moved');
+        node.setAttribute('disabled', '');
+        node.foo = true;
+        parent.appendChild(node);
+        assert.strictEqual(node.ownerDocument.defaultView, null);
+        assert.strictEqual(domSelector.matches(':defined', node), true);
+        assert.strictEqual(domSelector.matches(':disabled', node), true);
+        assert.strictEqual(domSelector.matches(':enabled', node), false);
+        assert.strictEqual(domSelector.matches(':state(foo)', node), true);
+        assert.deepEqual(domSelector.querySelectorAll(':defined', parent), [
+          node
+        ]);
+        assert.deepEqual(domSelector.querySelectorAll(':disabled', parent), [
+          node
+        ]);
+      }
+    });
   });
 });
 

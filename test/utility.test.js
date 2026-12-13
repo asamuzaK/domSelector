@@ -599,6 +599,54 @@ describe('utility functions', () => {
       });
       assert.strictEqual(res, true, 'result');
     });
+
+    it('should return false for element in document without browsing context', () => {
+      window.customElements.define(
+        'sw-rey',
+        class extends window.HTMLElement {}
+      );
+      const doc = document.implementation.createHTMLDocument('');
+      const node = doc.createElement('sw-rey');
+      const p = doc.createElement('p');
+      p.setAttribute('is', 'sw-rey');
+      doc.body.append(node, p);
+      assert.strictEqual(func(node), false, 'result');
+      assert.strictEqual(func(p), false, 'result');
+      assert.strictEqual(func(node, { formAssociated: true }), false, 'result');
+      assert.strictEqual(func(node, { window }), false, 'result');
+      assert.strictEqual(func(p, { window }), false, 'result');
+    });
+
+    it('should return true for upgraded element moved into document without browsing context', () => {
+      window.customElements.define(
+        'sw-poe',
+        class extends window.HTMLElement {
+          static formAssociated = true;
+        }
+      );
+      const node = document.createElement('sw-poe');
+      const doc = new window.DOMParser().parseFromString('', 'text/html');
+      doc.body.appendChild(node);
+      assert.strictEqual(node.ownerDocument, doc, 'adopted');
+      assert.strictEqual(func(node, { window }), true, 'result');
+      assert.strictEqual(
+        func(node, { formAssociated: true, window }),
+        true,
+        'result'
+      );
+      assert.strictEqual(func(node), false, 'result');
+    });
+
+    it("should use the registry of the node's own window first", () => {
+      const { window: otherWindow } = new JSDOM('<!doctype html><body></body>');
+      otherWindow.customElements.define(
+        'sw-han',
+        class extends otherWindow.HTMLElement {}
+      );
+      const node = otherWindow.document.createElement('sw-han');
+      otherWindow.document.body.appendChild(node);
+      assert.strictEqual(func(node, { window }), true, 'result');
+    });
   });
 
   describe('get slotted text content', () => {
@@ -2222,6 +2270,15 @@ describe('utility functions', () => {
         'math'
       );
       document.body.appendChild(node);
+      const res = func(node);
+      assert.strictEqual(res, false, 'result');
+    });
+
+    it('should return false for element in document without browsing context', () => {
+      const doc = document.implementation.createHTMLDocument('');
+      const node = doc.createElement('div');
+      node.tabIndex = 0;
+      doc.body.appendChild(node);
       const res = func(node);
       assert.strictEqual(res, false, 'result');
     });

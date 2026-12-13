@@ -201,7 +201,7 @@ export class PseudoClassEvaluator {
       }
       case 'defined': {
         if (node.hasAttribute('is') || localName.includes('-')) {
-          return isCustomElement(node);
+          return isCustomElement(node, { window: this.#evaluator.window });
         }
         return (
           node instanceof this.#evaluator.window.HTMLElement ||
@@ -530,7 +530,7 @@ export class PseudoClassEvaluator {
         return !!bool;
       }
       case 'state': {
-        if (isCustomElement(node)) {
+        if (isCustomElement(node, { window: this.#evaluator.window })) {
           const [{ value: stateValue }] = astChildren;
           if (stateValue) {
             if (node[stateValue]) {
@@ -698,7 +698,10 @@ export class PseudoClassEvaluator {
     const { localName, parentNode } = node;
     if (
       !KEYS_FORM_PS_DISABLED.has(localName) &&
-      !isCustomElement(node, { formAssociated: true })
+      !isCustomElement(node, {
+        formAssociated: true,
+        window: this.#evaluator.window
+      })
     ) {
       return false;
     }
