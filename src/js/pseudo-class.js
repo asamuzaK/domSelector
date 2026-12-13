@@ -45,6 +45,7 @@ import {
   INPUT_TEXT,
   KEYS_LOGICAL,
   NOT_SUPPORTED_ERR,
+  NS_HTML,
   PS_CLASS_SELECTOR,
   SHOW_ALL,
   SYNTAX_ERR,
@@ -705,6 +706,9 @@ export class PseudoClassEvaluator {
     ) {
       return false;
     }
+    if (node.namespaceURI !== NS_HTML) {
+      return false;
+    }
     if (node.disabled || node.hasAttribute('disabled')) {
       return astName === 'disabled';
     }
@@ -723,6 +727,7 @@ export class PseudoClassEvaluator {
       if (
         parentNode &&
         parentNode.localName === 'optgroup' &&
+        parentNode.namespaceURI === NS_HTML &&
         (parentNode.disabled || parentNode.hasAttribute('disabled'))
       ) {
         isDisabled = true;
@@ -1051,6 +1056,7 @@ export class PseudoClassEvaluator {
   #isValidCandidate(node) {
     return (
       !KEYS_FORM_PS_VALID.has(node.localName) ||
+      node.namespaceURI !== NS_HTML ||
       this.#satisfiesConstraints(node) ||
       isBarredFromConstraintValidation(node)
     );
@@ -1065,12 +1071,15 @@ export class PseudoClassEvaluator {
    */
   #matchValidityPseudoClass(astName, node) {
     const { localName } = node;
-    if (KEYS_FORM_PS_VALID.has(localName)) {
+    if (KEYS_FORM_PS_VALID.has(localName) && node.namespaceURI === NS_HTML) {
       const valid = this.#satisfiesConstraints(node);
       const matched = astName === 'invalid' ? !valid : valid;
       return matched && !isBarredFromConstraintValidation(node);
     }
-    if (localName === 'form' || localName === 'fieldset') {
+    if (
+      (localName === 'form' || localName === 'fieldset') &&
+      node.namespaceURI === NS_HTML
+    ) {
       if (!this.#psValidCache) {
         this.#psValidCache = new WeakMap();
       }

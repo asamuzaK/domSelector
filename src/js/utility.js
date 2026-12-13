@@ -592,7 +592,10 @@ export const isInDisabledFieldset = node => {
         let legend;
         let element = current.firstElementChild;
         while (element) {
-          if (element.localName === 'legend') {
+          if (
+            element.localName === 'legend' &&
+            element.namespaceURI === NS_HTML
+          ) {
             legend = element;
             break;
           }

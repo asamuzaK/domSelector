@@ -2438,6 +2438,84 @@ describe('DOMSelector', () => {
       assert.deepEqual(domSelector.querySelectorAll(':out-of-range', div0), []);
     });
 
+    it('should not match form pseudo-classes on non-HTML form elements', () => {
+      const div0 = document.getElementById('div0');
+      const svgForm = document.createElementNS(
+        'http://www.w3.org/2000/svg',
+        'form'
+      );
+      const svgInput = document.createElementNS(
+        'http://www.w3.org/2000/svg',
+        'input'
+      );
+      const nullTextarea = document.createElementNS(null, 'textarea');
+      const nullButton = document.createElementNS(null, 'button');
+      svgInput.setAttribute('required', '');
+      nullButton.setAttribute('disabled', '');
+      svgForm.appendChild(svgInput);
+      div0.appendChild(svgForm);
+      div0.appendChild(nullTextarea);
+      div0.appendChild(nullButton);
+      const htmlForm = document.createElement('form');
+      const htmlInput = document.createElement('input');
+      htmlInput.setAttribute('required', '');
+      htmlForm.appendChild(htmlInput);
+      htmlForm.appendChild(
+        document.createElementNS('http://www.w3.org/2000/svg', 'input')
+      );
+      div0.appendChild(htmlForm);
+      const domSelector = new DOMSelector(window);
+      assert.strictEqual(domSelector.matches(':valid', svgInput), false);
+      assert.strictEqual(domSelector.matches(':invalid', svgInput), false);
+      assert.strictEqual(domSelector.matches(':valid', svgForm), false);
+      assert.strictEqual(domSelector.matches(':read-only', svgInput), true);
+      assert.strictEqual(
+        domSelector.matches(':read-write', nullTextarea),
+        false
+      );
+      assert.strictEqual(domSelector.matches(':enabled', nullTextarea), false);
+      assert.strictEqual(domSelector.matches(':disabled', nullButton), false);
+      assert.strictEqual(domSelector.closest(':invalid', svgInput), null);
+      assert.deepEqual(domSelector.querySelectorAll(':invalid', div0), [
+        htmlForm,
+        htmlInput
+      ]);
+      assert.deepEqual(domSelector.querySelectorAll(':valid', div0), []);
+      assert.deepEqual(domSelector.querySelectorAll(':enabled', div0), [
+        htmlInput
+      ]);
+      assert.deepEqual(domSelector.querySelectorAll(':disabled', div0), []);
+      assert.deepEqual(domSelector.querySelectorAll(':read-write', div0), [
+        htmlInput
+      ]);
+    });
+
+    it('should not use non-HTML optgroup or legend elements for :disabled', () => {
+      const div0 = document.getElementById('div0');
+      const select = document.createElement('select');
+      const optgroup = document.createElementNS(null, 'optgroup');
+      const option = document.createElement('option');
+      optgroup.setAttribute('disabled', '');
+      optgroup.appendChild(option);
+      select.appendChild(optgroup);
+      div0.appendChild(select);
+      const fieldset = document.createElement('fieldset');
+      const legend = document.createElementNS(
+        'http://www.w3.org/2000/svg',
+        'legend'
+      );
+      const input = document.createElement('input');
+      fieldset.setAttribute('disabled', '');
+      legend.appendChild(input);
+      fieldset.appendChild(legend);
+      div0.appendChild(fieldset);
+      const domSelector = new DOMSelector(window);
+      assert.strictEqual(domSelector.matches(':disabled', option), false);
+      assert.strictEqual(domSelector.matches(':enabled', option), true);
+      assert.strictEqual(domSelector.matches(':disabled', input), true);
+      assert.strictEqual(domSelector.matches(':read-write', input), false);
+    });
+
     it('should match pseudo-class names case-insensitively', () => {
       const ul1 = document.getElementById('ul1');
       const li1 = document.getElementById('li1');
