@@ -1595,6 +1595,268 @@ describe('utility functions', () => {
     });
   });
 
+  describe('is barred from constraint validation', () => {
+    const func = util.isBarredFromConstraintValidation;
+
+    it('should return false for input', () => {
+      const node = document.createElement('input');
+      const parent = document.getElementById('div0');
+      parent.appendChild(node);
+      const res = func(node);
+      assert.strictEqual(res, false, 'result');
+    });
+
+    it('should return true for disabled input', () => {
+      const node = document.createElement('input');
+      node.setAttribute('disabled', 'disabled');
+      const parent = document.getElementById('div0');
+      parent.appendChild(node);
+      const res = func(node);
+      assert.strictEqual(res, true, 'result');
+    });
+
+    it('should return true for input in disabled fieldset', () => {
+      const field = document.createElement('fieldset');
+      const node = document.createElement('input');
+      field.appendChild(node);
+      field.setAttribute('disabled', 'disabled');
+      const parent = document.getElementById('div0');
+      parent.appendChild(field);
+      const res = func(node);
+      assert.strictEqual(res, true, 'result');
+    });
+
+    it('should return false for input in first legend of disabled fieldset', () => {
+      const field = document.createElement('fieldset');
+      const legend = document.createElement('legend');
+      const node = document.createElement('input');
+      legend.appendChild(node);
+      field.appendChild(legend);
+      field.setAttribute('disabled', 'disabled');
+      const parent = document.getElementById('div0');
+      parent.appendChild(field);
+      const res = func(node);
+      assert.strictEqual(res, false, 'result');
+    });
+
+    it('should return true for readonly input', () => {
+      const node = document.createElement('input');
+      node.setAttribute('readonly', 'readonly');
+      const parent = document.getElementById('div0');
+      parent.appendChild(node);
+      const res = func(node);
+      assert.strictEqual(res, true, 'result');
+    });
+
+    it('should return true for readonly checkbox', () => {
+      const node = document.createElement('input');
+      node.setAttribute('type', 'checkbox');
+      node.setAttribute('readonly', 'readonly');
+      const parent = document.getElementById('div0');
+      parent.appendChild(node);
+      const res = func(node);
+      assert.strictEqual(res, true, 'result');
+    });
+
+    it('should return true for readonly textarea', () => {
+      const node = document.createElement('textarea');
+      node.setAttribute('readonly', 'readonly');
+      const parent = document.getElementById('div0');
+      parent.appendChild(node);
+      const res = func(node);
+      assert.strictEqual(res, true, 'result');
+    });
+
+    it('should return false for select with readonly attribute', () => {
+      const node = document.createElement('select');
+      node.setAttribute('readonly', 'readonly');
+      const parent = document.getElementById('div0');
+      parent.appendChild(node);
+      const res = func(node);
+      assert.strictEqual(res, false, 'result');
+    });
+
+    it('should return true for hidden, reset and button inputs', () => {
+      const parent = document.getElementById('div0');
+      for (const type of ['hidden', 'reset', 'button']) {
+        const node = document.createElement('input');
+        node.setAttribute('type', type);
+        parent.appendChild(node);
+        const res = func(node);
+        assert.strictEqual(res, true, `result ${type}`);
+      }
+    });
+
+    it('should return false for submit input', () => {
+      const node = document.createElement('input');
+      node.setAttribute('type', 'submit');
+      const parent = document.getElementById('div0');
+      parent.appendChild(node);
+      const res = func(node);
+      assert.strictEqual(res, false, 'result');
+    });
+
+    it('should return false for submit button', () => {
+      const parent = document.getElementById('div0');
+      for (const type of [null, 'submit', 'foo']) {
+        const node = document.createElement('button');
+        if (type) {
+          node.setAttribute('type', type);
+        }
+        parent.appendChild(node);
+        const res = func(node);
+        assert.strictEqual(res, false, `result ${type}`);
+      }
+    });
+
+    it('should return false for readonly button', () => {
+      const node = document.createElement('button');
+      node.setAttribute('readonly', 'readonly');
+      const parent = document.getElementById('div0');
+      parent.appendChild(node);
+      const res = func(node);
+      assert.strictEqual(res, false, 'result');
+    });
+
+    it('should return true for button with command or commandfor', () => {
+      const parent = document.getElementById('div0');
+      for (const attr of ['command', 'commandfor']) {
+        const node = document.createElement('button');
+        node.setAttribute(attr, 'foo');
+        parent.appendChild(node);
+        const res = func(node);
+        assert.strictEqual(res, true, `result ${attr}`);
+      }
+    });
+
+    it('should return false for submit button with commandfor', () => {
+      const node = document.createElement('button');
+      node.setAttribute('type', 'submit');
+      node.setAttribute('commandfor', 'foo');
+      const parent = document.getElementById('div0');
+      parent.appendChild(node);
+      const res = func(node);
+      assert.strictEqual(res, false, 'result');
+    });
+
+    it('should return true for button in select', () => {
+      const select = document.createElement('select');
+      const node = document.createElement('button');
+      select.appendChild(node);
+      const parent = document.getElementById('div0');
+      parent.appendChild(select);
+      const res = func(node);
+      assert.strictEqual(res, true, 'result');
+    });
+
+    it('should return true for reset and button buttons', () => {
+      const parent = document.getElementById('div0');
+      for (const type of ['reset', 'button']) {
+        const node = document.createElement('button');
+        node.setAttribute('type', type);
+        parent.appendChild(node);
+        const res = func(node);
+        assert.strictEqual(res, true, `result ${type}`);
+      }
+    });
+
+    it('should return true for select in datalist', () => {
+      const datalist = document.createElement('datalist');
+      const div = document.createElement('div');
+      const node = document.createElement('select');
+      div.appendChild(node);
+      datalist.appendChild(div);
+      const parent = document.getElementById('div0');
+      parent.appendChild(datalist);
+      const res = func(node);
+      assert.strictEqual(res, true, 'result');
+    });
+  });
+
+  describe('get form owner', () => {
+    const func = util.getFormOwner;
+
+    it('should get null for input without form', () => {
+      const node = document.createElement('input');
+      const parent = document.getElementById('div0');
+      parent.appendChild(node);
+      const res = func(node);
+      assert.strictEqual(res, null, 'result');
+    });
+
+    it('should get nearest ancestor form', () => {
+      const outer = document.createElement('form');
+      const inner = document.createElement('form');
+      const div = document.createElement('div');
+      const node = document.createElement('input');
+      div.appendChild(node);
+      inner.appendChild(div);
+      outer.appendChild(inner);
+      const parent = document.getElementById('div0');
+      parent.appendChild(outer);
+      const res = func(node);
+      assert.deepEqual(res, inner, 'result');
+    });
+
+    it('should get form referenced by form attribute', () => {
+      const form = document.createElement('form');
+      form.id = 'formOwner';
+      const ancestor = document.createElement('form');
+      const node = document.createElement('input');
+      node.setAttribute('form', 'formOwner');
+      ancestor.appendChild(node);
+      const parent = document.getElementById('div0');
+      parent.appendChild(form);
+      parent.appendChild(ancestor);
+      const res = func(node);
+      assert.deepEqual(res, form, 'result');
+    });
+
+    it('should get null if form attribute does not refer to a form', () => {
+      const div = document.createElement('div');
+      div.id = 'notForm';
+      const parent = document.getElementById('div0');
+      parent.appendChild(div);
+      for (const value of ['notForm', 'foo', '']) {
+        const ancestor = document.createElement('form');
+        const node = document.createElement('input');
+        node.setAttribute('form', value);
+        ancestor.appendChild(node);
+        parent.appendChild(ancestor);
+        const res = func(node);
+        assert.strictEqual(res, null, `result ${value}`);
+      }
+    });
+
+    it('should ignore form elements not in the HTML namespace', () => {
+      const ns = 'http://www.w3.org/2000/svg';
+      const svgForm = document.createElementNS(ns, 'form');
+      svgForm.id = 'svgForm';
+      const node = document.createElement('input');
+      svgForm.appendChild(node);
+      const parent = document.getElementById('div0');
+      parent.appendChild(svgForm);
+      assert.strictEqual(func(node), null, 'ancestor');
+      const other = document.createElement('input');
+      other.setAttribute('form', 'svgForm');
+      parent.appendChild(other);
+      assert.strictEqual(func(other), null, 'form attribute');
+    });
+
+    it('should get ancestor form if not connected', () => {
+      const form = document.createElement('form');
+      form.id = 'formOwner';
+      const parent = document.getElementById('div0');
+      parent.appendChild(form);
+      const ancestor = document.createElement('form');
+      const node = document.createElement('input');
+      node.setAttribute('form', 'formOwner');
+      ancestor.appendChild(node);
+      const res = func(node);
+      assert.deepEqual(res, ancestor, 'result');
+    });
+  });
+
   describe('is node visible', () => {
     const func = util.isVisible;
 

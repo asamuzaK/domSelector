@@ -6064,6 +6064,84 @@ describe('Evaluator', () => {
       assert.strictEqual(res, false, 'result');
     });
 
+    it('should return false for :valid on required input in disabled fieldset', () => {
+      const leaf = {
+        children: null,
+        name: 'valid',
+        type: PS_CLASS_SELECTOR
+      };
+      const field = document.createElement('fieldset');
+      const node = document.createElement('input');
+      node.setAttribute('type', 'text');
+      node.setAttribute('required', 'required');
+      field.appendChild(node);
+      field.setAttribute('disabled', 'disabled');
+      const parent = document.getElementById('div0');
+      parent.appendChild(field);
+      const evaluator = new Evaluator(window);
+      evaluator.setup(':valid', node);
+      const res = evaluator.matchPseudoClassSelector(leaf, node, {});
+      assert.strictEqual(res, false, 'result');
+    });
+
+    it('should return false for :valid on readonly required input', () => {
+      const leaf = {
+        children: null,
+        name: 'valid',
+        type: PS_CLASS_SELECTOR
+      };
+      const node = document.createElement('input');
+      node.setAttribute('type', 'text');
+      node.setAttribute('required', 'required');
+      node.setAttribute('readonly', 'readonly');
+      const parent = document.getElementById('div0');
+      parent.appendChild(node);
+      const evaluator = new Evaluator(window);
+      evaluator.setup(':valid', node);
+      const res = evaluator.matchPseudoClassSelector(leaf, node, {});
+      assert.strictEqual(res, false, 'result');
+    });
+
+    it('should return false for :invalid on required input in datalist', () => {
+      const leaf = {
+        children: null,
+        name: 'invalid',
+        type: PS_CLASS_SELECTOR
+      };
+      const datalist = document.createElement('datalist');
+      const node = document.createElement('input');
+      node.setAttribute('type', 'text');
+      node.setAttribute('required', 'required');
+      datalist.appendChild(node);
+      const parent = document.getElementById('div0');
+      parent.appendChild(datalist);
+      const evaluator = new Evaluator(window);
+      evaluator.setup(':invalid', node);
+      const res = evaluator.matchPseudoClassSelector(leaf, node, {});
+      assert.strictEqual(res, false, 'result');
+    });
+
+    it('should match :valid on fieldset with barred invalid input', () => {
+      const leaf = {
+        children: null,
+        name: 'valid',
+        type: PS_CLASS_SELECTOR
+      };
+      const node = document.createElement('fieldset');
+      const datalist = document.createElement('datalist');
+      const input = document.createElement('input');
+      input.setAttribute('type', 'text');
+      input.setAttribute('required', 'required');
+      datalist.appendChild(input);
+      node.appendChild(datalist);
+      const parent = document.getElementById('div0');
+      parent.appendChild(node);
+      const evaluator = new Evaluator(window);
+      evaluator.setup(':valid', node);
+      const res = evaluator.matchPseudoClassSelector(leaf, node, {});
+      assert.strictEqual(res, true, 'result');
+    });
+
     it('should match :valid on form containing valid input elements', () => {
       const leaf = {
         children: null,

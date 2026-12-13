@@ -2420,6 +2420,46 @@ describe('PseudoClassEvaluator', () => {
       );
     });
 
+    it('fails for form parts barred from constraint validation', () => {
+      const div0 = document.getElementById('div0');
+      div0.innerHTML = `<input id="disabled" required disabled>
+        <input id="readonly" required readonly>
+        <input id="hidden" type="hidden" required>
+        <button id="reset" type="reset"></button>
+        <fieldset disabled>
+          <legend><input id="legend" value="foo" required></legend>
+          <textarea id="fieldset" required></textarea>
+        </fieldset>
+        <datalist><select id="datalist" required></select></datalist>`;
+      for (const id of [
+        'disabled',
+        'readonly',
+        'hidden',
+        'reset',
+        'fieldset',
+        'datalist'
+      ]) {
+        const node = document.getElementById(id);
+        assert.strictEqual(
+          pseudoEvaluator.matchPseudoClassSelector(astValid, node, {}),
+          false,
+          `returns false for :valid on #${id}`
+        );
+        assert.strictEqual(
+          pseudoEvaluator.matchPseudoClassSelector(astInvalid, node, {}),
+          false,
+          `returns false for :invalid on #${id}`
+        );
+      }
+      const legend = document.getElementById('legend');
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(astValid, legend, {}),
+        true,
+        'returns true for :valid on control in first legend'
+      );
+      div0.innerHTML = '';
+    });
+
     it('fails for non-form elements', () => {
       const div = document.createElement('div');
       assert.strictEqual(
@@ -2499,6 +2539,73 @@ describe('PseudoClassEvaluator', () => {
           pseudoEvaluator.matchPseudoClassSelector(astValid, form, {}),
           false,
           'uses cache effectively on subsequent calls'
+        );
+      });
+
+      it('ignores descendants barred from constraint validation', () => {
+        form.innerHTML = `<input required disabled>
+          <input required readonly>
+          <fieldset id="fieldset" disabled><input required></fieldset>
+          <datalist><select required></select></datalist>`;
+        const fieldset = document.getElementById('fieldset');
+        assert.strictEqual(
+          pseudoEvaluator.matchPseudoClassSelector(astValid, form, {}),
+          true,
+          'form is valid when invalid descendants are barred'
+        );
+        assert.strictEqual(
+          pseudoEvaluator.matchPseudoClassSelector(astInvalid, fieldset, {}),
+          false,
+          'fieldset is not invalid when invalid descendants are barred'
+        );
+      });
+
+      it('evaluates controls owned through the form attribute', () => {
+        form.id = 'ownerForm';
+        form.innerHTML = '<textarea required readonly></textarea>';
+        const other = document.createElement('form');
+        other.innerHTML = '<input required form="ownerForm">';
+        document.getElementById('div0').appendChild(other);
+        assert.strictEqual(
+          pseudoEvaluator.matchPseudoClassSelector(astInvalid, form, {}),
+          true,
+          'form is invalid when a control it owns elsewhere is invalid'
+        );
+        assert.strictEqual(
+          pseudoEvaluator.matchPseudoClassSelector(astValid, other, {}),
+          true,
+          'form ignores a descendant owned by another form'
+        );
+        other.remove();
+      });
+
+      it('evaluates valid controls owned through the form attribute', () => {
+        form.id = 'ownerForm';
+        const other = document.createElement('form');
+        other.innerHTML = '<input required form="ownerForm" value="foo">';
+        document.getElementById('div0').appendChild(other);
+        assert.strictEqual(
+          pseudoEvaluator.matchPseudoClassSelector(astValid, form, {}),
+          true,
+          'form is valid when a control it owns elsewhere is valid'
+        );
+        other.remove();
+      });
+
+      it('ignores the form attribute when the form is not connected', () => {
+        const div = document.createElement('div');
+        div.innerHTML = `<form id="detached"><input required form="foo"></form>
+          <form id="detachedOwner"></form><input required form="detachedOwner">`;
+        const [detached, detachedOwner] = div.children;
+        assert.strictEqual(
+          pseudoEvaluator.matchPseudoClassSelector(astInvalid, detached, {}),
+          true,
+          'form is invalid when its descendant is invalid'
+        );
+        assert.strictEqual(
+          pseudoEvaluator.matchPseudoClassSelector(astValid, detachedOwner, {}),
+          true,
+          'form does not own controls through the form attribute'
         );
       });
 

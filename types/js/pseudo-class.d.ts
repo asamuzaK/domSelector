@@ -18,6 +18,8 @@ export declare class PseudoClassEvaluator {
     private #matchIndeterminatePseudoClass;
     private #matchLocalLinkPseudoClass;
     private #matchTargetPseudoClass;
+    private #satisfiesConstraints;
+    private #isValidCandidate;
     private #matchValidityPseudoClass;
     private #matchAnPlusB;
     private #getSelectorBranches;
