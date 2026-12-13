@@ -320,26 +320,24 @@ export const matchRangePseudoClass = (astName, node, keys) => {
 export const matchReadOnlyPseudoClass = (astName, node) => {
   const { localName } = node;
   let isReadOnly = false;
-  switch (localName) {
-    case 'textarea':
-    case 'input': {
-      const isEditableInput = !node.type || KEYS_INPUT_EDIT.has(node.type);
-      if (localName === 'textarea' || isEditableInput) {
-        isReadOnly =
-          node.readOnly ||
-          node.hasAttribute('readonly') ||
-          node.disabled ||
-          node.hasAttribute('disabled') ||
-          isInDisabledFieldset(node);
-      } else {
-        // Non-editable input types are always read-only
-        isReadOnly = true;
-      }
-      break;
+  if (
+    (localName === 'input' || localName === 'textarea') &&
+    node.namespaceURI === NS_HTML
+  ) {
+    const isEditableInput = !node.type || KEYS_INPUT_EDIT.has(node.type);
+    if (localName === 'textarea' || isEditableInput) {
+      isReadOnly =
+        node.readOnly ||
+        node.hasAttribute('readonly') ||
+        node.disabled ||
+        node.hasAttribute('disabled') ||
+        isInDisabledFieldset(node);
+    } else {
+      // Non-editable input types are always read-only
+      isReadOnly = true;
     }
-    default: {
-      isReadOnly = !isContentEditable(node);
-    }
+  } else {
+    isReadOnly = !isContentEditable(node);
   }
   if (astName === 'read-only') {
     return isReadOnly;

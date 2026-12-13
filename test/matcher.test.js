@@ -1576,6 +1576,46 @@ describe('matcher', () => {
       const res = func('read-write', node);
       assert.strictEqual(res, false, 'result');
     });
+
+    it('should return true for read-only on non-HTML input and textarea', () => {
+      const div = document.createElement('div');
+      const nodes = [
+        document.createElementNS('http://www.w3.org/2000/svg', 'input'),
+        document.createElementNS('http://www.w3.org/2000/svg', 'textarea'),
+        document.createElementNS(null, 'input'),
+        document.createElementNS(null, 'textarea')
+      ];
+      for (const node of nodes) {
+        div.appendChild(node);
+        assert.strictEqual(func('read-only', node), true, 'result');
+        assert.strictEqual(func('read-write', node), false, 'result');
+      }
+      div.setAttribute('contenteditable', 'true');
+      for (const node of nodes) {
+        assert.strictEqual(func('read-only', node), false, 'result');
+        assert.strictEqual(func('read-write', node), true, 'result');
+      }
+    });
+
+    it('should return true for read-write on HTML input in XML document', () => {
+      const doc = new window.DOMParser().parseFromString(
+        `<root xmlns:h="http://www.w3.org/1999/xhtml">
+          <h:input type="text"/>
+          <h:textarea/>
+        </root>`,
+        'application/xml'
+      );
+      const [input] = doc.getElementsByTagNameNS(
+        'http://www.w3.org/1999/xhtml',
+        'input'
+      );
+      const [textarea] = doc.getElementsByTagNameNS(
+        'http://www.w3.org/1999/xhtml',
+        'textarea'
+      );
+      assert.strictEqual(func('read-write', input), true, 'result');
+      assert.strictEqual(func('read-write', textarea), true, 'result');
+    });
   });
 
   describe('match required / optional pseudo-class', () => {

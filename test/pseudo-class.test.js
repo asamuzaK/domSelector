@@ -1122,6 +1122,62 @@ describe('PseudoClassEvaluator', () => {
       );
     });
 
+    it('should return false for elements not in HTML namespace', () => {
+      const names = [
+        'button',
+        'fieldset',
+        'input',
+        'optgroup',
+        'option',
+        'select',
+        'textarea'
+      ];
+      for (const ns of ['http://www.w3.org/2000/svg', null]) {
+        for (const name of names) {
+          const node = document.createElementNS(ns, name);
+          assert.strictEqual(
+            pseudoEvaluator.matchPseudoClassSelector(astEnabled, node, {}),
+            false,
+            `fails :enabled for ${ns}|${name}`
+          );
+          node.setAttribute('disabled', '');
+          assert.strictEqual(
+            pseudoEvaluator.matchPseudoClassSelector(astDisabled, node, {}),
+            false,
+            `fails :disabled for ${ns}|${name}`
+          );
+        }
+      }
+    });
+
+    it('evaluates HTML elements in XML document', () => {
+      const doc = new window.DOMParser().parseFromString(
+        `<root xmlns:h="http://www.w3.org/1999/xhtml">
+          <h:input/>
+          <h:button disabled=""/>
+        </root>`,
+        'application/xml'
+      );
+      const [input] = doc.getElementsByTagNameNS(
+        'http://www.w3.org/1999/xhtml',
+        'input'
+      );
+      const [button] = doc.getElementsByTagNameNS(
+        'http://www.w3.org/1999/xhtml',
+        'button'
+      );
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(astEnabled, input, {}),
+        true,
+        'matches :enabled for HTML input'
+      );
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(astDisabled, button, {}),
+        true,
+        'matches :disabled for HTML button'
+      );
+    });
+
     it('matches :disabled on disabled property or attribute', () => {
       const input = document.createElement('input');
       input.disabled = true;
@@ -2474,6 +2530,60 @@ describe('PseudoClassEvaluator', () => {
       );
     });
 
+    it('fails for form elements not in HTML namespace', () => {
+      const names = [
+        'button',
+        'fieldset',
+        'form',
+        'input',
+        'select',
+        'textarea'
+      ];
+      for (const ns of ['http://www.w3.org/2000/svg', null]) {
+        for (const name of names) {
+          const node = document.createElementNS(ns, name);
+          node.setAttribute('required', '');
+          assert.strictEqual(
+            pseudoEvaluator.matchPseudoClassSelector(astValid, node, {}),
+            false,
+            `fails :valid for ${ns}|${name}`
+          );
+          assert.strictEqual(
+            pseudoEvaluator.matchPseudoClassSelector(astInvalid, node, {}),
+            false,
+            `fails :invalid for ${ns}|${name}`
+          );
+        }
+      }
+    });
+
+    it('evaluates HTML form parts in XML document', () => {
+      const doc = new window.DOMParser().parseFromString(
+        `<root xmlns:h="http://www.w3.org/1999/xhtml">
+          <h:form><h:input required=""/></h:form>
+        </root>`,
+        'application/xml'
+      );
+      const [form] = doc.getElementsByTagNameNS(
+        'http://www.w3.org/1999/xhtml',
+        'form'
+      );
+      const [input] = doc.getElementsByTagNameNS(
+        'http://www.w3.org/1999/xhtml',
+        'input'
+      );
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(astInvalid, input, {}),
+        true,
+        'matches :invalid for HTML input'
+      );
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(astInvalid, form, {}),
+        true,
+        'matches :invalid for HTML form'
+      );
+    });
+
     it('evaluates descendant maxLength in TreeWalker', () => {
       const form = document.createElement('form');
       document.getElementById('div0').appendChild(form);
@@ -2557,6 +2667,30 @@ describe('PseudoClassEvaluator', () => {
           pseudoEvaluator.matchPseudoClassSelector(astInvalid, fieldset, {}),
           false,
           'fieldset is not invalid when invalid descendants are barred'
+        );
+      });
+
+      it('ignores descendants not in HTML namespace', () => {
+        const fieldset = document.createElement('fieldset');
+        const svgInput = document.createElementNS(
+          'http://www.w3.org/2000/svg',
+          'input'
+        );
+        const nullInput = document.createElementNS(null, 'input');
+        svgInput.setAttribute('required', '');
+        nullInput.setAttribute('required', '');
+        fieldset.appendChild(svgInput);
+        fieldset.appendChild(nullInput);
+        form.appendChild(fieldset);
+        assert.strictEqual(
+          pseudoEvaluator.matchPseudoClassSelector(astValid, form, {}),
+          true,
+          'form is valid when it has no HTML form parts'
+        );
+        assert.strictEqual(
+          pseudoEvaluator.matchPseudoClassSelector(astInvalid, fieldset, {}),
+          false,
+          'fieldset is not invalid when it has no HTML form parts'
         );
       });
 
