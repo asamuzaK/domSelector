@@ -31,7 +31,7 @@ export type FindOptions = {
 };
 export declare class DOMSelector {
     #private;
-    constructor(window: Window, document: Document, opt?: {
+    constructor(window: Window, document?: Document, opt?: {
         cacheSize?: number;
         idlUtils?: object;
         maxLength?: number;
@@ -39,9 +39,7 @@ export declare class DOMSelector {
     clear(clearAll?: boolean): void;
     extractSubjects(selector: string, caseSensitive?: boolean): Array<SelectorSubject>;
     supports(selector: string): boolean;
-    check(selector: string, node: Element, opt?: {
-        requireAst?: boolean;
-    }): CheckResult;
+    check(selector: string, node: Element, opt?: object): CheckResult;
     matches(selector: string, node: Element, opt?: UserOptions): boolean;
     closest(selector: string, node: Element, opt?: UserOptions): Element | null;
     querySelector(selector: string, node: Document | DocumentFragment | Element, opt?: UserOptions): Element | null;

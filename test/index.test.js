@@ -5,7 +5,7 @@
 /* api */
 import { strict as assert } from 'node:assert';
 import { JSDOM } from 'jsdom';
-import idlUtils from 'jsdom/lib/generated/idl/utils.js';
+import * as idlUtils from 'jsdom/lib/generated/idl/webidl2js-api.js';
 import { afterEach, beforeEach, describe, it } from 'mocha';
 import sinon from 'sinon';
 import * as cssTree from 'css-tree';
