@@ -93,7 +93,7 @@ export class DOMSelector {
   /**
    * Creates an instance of DOMSelector.
    * @param {Window} window - The Window object.
-   * @param {Document} [documen]t - The Document object.
+   * @param {Document} [document] - The Document object.
    * @param {object} [opt] - Options.
    * @param {number} [opt.cacheSize] - The maximum size of the LRU cache.
    * @param {object} [opt.idlUtils] - The internal IDL wrapper used for jsdom.
