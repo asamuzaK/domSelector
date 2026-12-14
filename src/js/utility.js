@@ -579,6 +579,27 @@ export const isContentEditable = node => {
 };
 
 /**
+ * Check if a disabled fieldset disables a descendant node, that is, the node
+ * is not in the first legend child of the fieldset.
+ * @param {Element} fieldset - The HTML fieldset element.
+ * @param {Element} node - The descendant Element node.
+ * @returns {boolean} - True if the fieldset disables the node.
+ */
+const isDisabledByFieldset = (fieldset, node) => {
+  if (fieldset.disabled || fieldset.hasAttribute('disabled')) {
+    let element = fieldset.firstElementChild;
+    while (element) {
+      if (element.localName === 'legend' && element.namespaceURI === NS_HTML) {
+        return !element.contains(node);
+      }
+      element = element.nextElementSibling;
+    }
+    return true;
+  }
+  return false;
+};
+
+/**
  * Check if a node is disabled by an ancestor fieldset.
  * @see https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#concept-fe-disabled
  * @param {Element} node - The Element node.
@@ -587,24 +608,12 @@ export const isContentEditable = node => {
 export const isInDisabledFieldset = node => {
   let current = node.parentNode;
   while (current) {
-    if (current.localName === 'fieldset') {
-      if (current.disabled || current.hasAttribute('disabled')) {
-        let legend;
-        let element = current.firstElementChild;
-        while (element) {
-          if (
-            element.localName === 'legend' &&
-            element.namespaceURI === NS_HTML
-          ) {
-            legend = element;
-            break;
-          }
-          element = element.nextElementSibling;
-        }
-        if (!legend || !legend.contains(node)) {
-          return true;
-        }
-      }
+    if (
+      current.localName === 'fieldset' &&
+      current.namespaceURI === NS_HTML &&
+      isDisabledByFieldset(current, node)
+    ) {
+      return true;
     }
     current = current.parentNode;
   }
@@ -626,7 +635,8 @@ export const isBarredFromConstraintValidation = node => {
       (!/^submit$/i.test(node.getAttribute('type') ?? '') &&
         (node.hasAttribute('command') ||
           node.hasAttribute('commandfor') ||
-          node.parentNode?.localName === 'select'))
+          (node.parentNode?.localName === 'select' &&
+            node.parentNode.namespaceURI === NS_HTML)))
     ) {
       return true;
     }
@@ -638,16 +648,18 @@ export const isBarredFromConstraintValidation = node => {
       return true;
     }
   }
-  if (
-    node.disabled ||
-    node.hasAttribute('disabled') ||
-    isInDisabledFieldset(node)
-  ) {
+  if (node.disabled || node.hasAttribute('disabled')) {
     return true;
   }
+  // One walk for both ancestor rules: a disabled fieldset and a datalist.
   let current = node.parentNode;
   while (current) {
-    if (current.localName === 'datalist') {
+    const { localName: name } = current;
+    if (
+      (name === 'datalist' || name === 'fieldset') &&
+      current.namespaceURI === NS_HTML &&
+      (name === 'datalist' || isDisabledByFieldset(current, node))
+    ) {
       return true;
     }
     current = current.parentNode;
