@@ -13,7 +13,10 @@ import {
   CACHE_SIZE,
   DOCUMENT_NODE,
   ELEMENT_NODE,
-  MIME_HTML
+  MIME_HTML,
+  NS_HTML,
+  NS_MATHML,
+  NS_SVG
 } from './constant.js';
 const F_INIT = '"use strict";return function resolver(c,f,x,r)';
 const S_HEAD = 'var e,n,o,j=r.length-1,k=-1';
@@ -209,7 +212,9 @@ export const isIndeterminate = node => {
     (node.indeterminate &&
       node.localName === 'input' &&
       node.type === 'checkbox') ||
-    (node.localName === 'progress' && !node.hasAttribute('value'))
+    (node.localName === 'progress' &&
+      node.namespaceURI === NS_HTML &&
+      !node.hasAttribute('value'))
   ) {
     return true;
   }
@@ -221,7 +226,7 @@ export const isIndeterminate = node => {
     const nodeName = node.name;
     let parent = node.parentNode;
     while (parent) {
-      if (parent.localName === 'form') {
+      if (parent.localName === 'form' && parent.namespaceURI === NS_HTML) {
         break;
       }
       parent = parent.parentNode;
@@ -1031,7 +1036,7 @@ export class Nwsapi {
   compilePseudoLocation(match, source) {
     const pseudoName = match[1].toLowerCase();
     if (pseudoName === 'any-link' || pseudoName === 'link') {
-      return `if(/^a|area$/i.test(e.localName)&&e.hasAttribute("href")){${source}}`;
+      return `if((/^(?:a|area)$/.test(e.localName)&&e.namespaceURI==="${NS_HTML}"||e.localName==="a"&&(e.namespaceURI==="${NS_SVG}"||e.namespaceURI==="${NS_MATHML}"))&&e.hasAttribute("href")){${source}}`;
     } else if (pseudoName === 'target') {
       return `if(s.isTarget(e)){${source}}`;
     }
@@ -1047,9 +1052,9 @@ export class Nwsapi {
   compilePseudoInputState(match, source) {
     const pseudoName = match[1].toLowerCase();
     if (pseudoName === 'read-only') {
-      return `if((/^textarea$/i.test(e.localName)&&(e.readOnly||e.disabled||s.isInDisabledFieldset(e)))||(/^input$/i.test(e.localName)&&("|date|datetime-local|email|month|number|password|search|tel|text|time|url|week|".includes("|"+e.type+"|")?(e.readOnly||e.disabled||s.isInDisabledFieldset(e)):true))||(!/^(?:input|textarea)$/i.test(e.localName) && !s.isContentEditable(e))){${source}}`;
+      return `if((e.localName==="textarea"&&e.namespaceURI==="${NS_HTML}"&&(e.readOnly||e.disabled||s.isInDisabledFieldset(e)))||(e.localName==="input"&&e.namespaceURI==="${NS_HTML}"&&("|date|datetime-local|email|month|number|password|search|tel|text|time|url|week|".includes("|"+e.type+"|")?(e.readOnly||e.disabled||s.isInDisabledFieldset(e)):true))||(!(/^(?:input|textarea)$/.test(e.localName)&&e.namespaceURI==="${NS_HTML}")&&!s.isContentEditable(e))){${source}}`;
     } else if (pseudoName === 'read-write') {
-      return `if((/^textarea$/i.test(e.localName)&&!e.readOnly&&!e.disabled&&!s.isInDisabledFieldset(e))||(/^input$/i.test(e.localName)&&"|date|datetime-local|email|month|number|password|search|tel|text|time|url|week|".includes("|"+e.type+"|")&&!e.readOnly&&!e.disabled&&!s.isInDisabledFieldset(e))||(!/^(?:input|textarea)$/i.test(e.localName) && s.isContentEditable(e))){${source}}`;
+      return `if((e.localName==="textarea"&&e.namespaceURI==="${NS_HTML}"&&!e.readOnly&&!e.disabled&&!s.isInDisabledFieldset(e))||(e.localName==="input"&&e.namespaceURI==="${NS_HTML}"&&"|date|datetime-local|email|month|number|password|search|tel|text|time|url|week|".includes("|"+e.type+"|")&&!e.readOnly&&!e.disabled&&!s.isInDisabledFieldset(e))||(!(/^(?:input|textarea)$/.test(e.localName)&&e.namespaceURI==="${NS_HTML}")&&s.isContentEditable(e))){${source}}`;
     }
     return source;
   }

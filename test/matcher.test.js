@@ -1214,6 +1214,41 @@ describe('matcher', () => {
       const res = func(node);
       assert.strictEqual(res, false, 'result');
     });
+
+    it('should return true for SVG anchor element with href attr', () => {
+      const node = document.createElementNS('http://www.w3.org/2000/svg', 'a');
+      node.setAttribute('href', '#foo');
+      const res = func(node);
+      assert.strictEqual(res, true, 'result');
+    });
+
+    it('should return true for MathML anchor element with href attr', () => {
+      const node = document.createElementNS(
+        'http://www.w3.org/1998/Math/MathML',
+        'a'
+      );
+      node.setAttribute('href', '#foo');
+      const res = func(node);
+      assert.strictEqual(res, true, 'result');
+    });
+
+    it('should return false for other links not in HTML namespace', () => {
+      const nodes = [
+        document.createElementNS('http://www.w3.org/2000/svg', 'area'),
+        document.createElementNS('http://www.w3.org/1998/Math/MathML', 'area'),
+        document.createElementNS(null, 'a'),
+        document.createElementNS(null, 'area')
+      ];
+      for (const node of nodes) {
+        node.setAttribute('href', '#foo');
+        const res = func(node);
+        assert.strictEqual(
+          res,
+          false,
+          `result for ${node.namespaceURI}|${node.localName}`
+        );
+      }
+    });
   });
 
   describe('match open pseudo-class', () => {
@@ -1250,6 +1285,17 @@ describe('matcher', () => {
       node.setAttribute('open', '');
       const res = func(node);
       assert.strictEqual(res, false, 'result');
+    });
+
+    it('should return false for details and dialog not in HTML namespace', () => {
+      for (const ns of ['http://www.w3.org/2000/svg', null]) {
+        for (const name of ['details', 'dialog']) {
+          const node = document.createElementNS(ns, name);
+          node.setAttribute('open', '');
+          const res = func(node);
+          assert.strictEqual(res, false, `result for ${ns}|${name}`);
+        }
+      }
     });
   });
 
@@ -1731,6 +1777,25 @@ describe('matcher', () => {
       const node = document.createElement('input');
       const res = func('required', node, keys);
       assert.strictEqual(res, false, 'result');
+    });
+
+    it('should return false for form controls not in HTML namespace', () => {
+      for (const ns of ['http://www.w3.org/2000/svg', null]) {
+        for (const name of ['input', 'select', 'textarea']) {
+          const node = document.createElementNS(ns, name);
+          assert.strictEqual(
+            func('optional', node, keys),
+            false,
+            `optional for ${ns}|${name}`
+          );
+          node.setAttribute('required', '');
+          assert.strictEqual(
+            func('required', node, keys),
+            false,
+            `required for ${ns}|${name}`
+          );
+        }
+      }
     });
   });
 

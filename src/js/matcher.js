@@ -24,6 +24,8 @@ import {
   LANG_PART_SKIP,
   NOT_SUPPORTED_ERR,
   NS_HTML,
+  NS_MATHML,
+  NS_SVG,
   PS_ELEMENT_SELECTOR,
   STRING,
   SYNTAX_ERR
@@ -224,7 +226,12 @@ export const matchCheckedPseudoClass = node => {
  */
 export const matchLinkPseudoClass = node => {
   const { localName } = node;
-  if (localName === 'a' || localName === 'area') {
+  if (
+    ((localName === 'a' || localName === 'area') &&
+      node.namespaceURI === NS_HTML) ||
+    (localName === 'a' &&
+      (node.namespaceURI === NS_SVG || node.namespaceURI === NS_MATHML))
+  ) {
     return node.hasAttribute('href');
   }
   return false;
@@ -237,7 +244,10 @@ export const matchLinkPseudoClass = node => {
  */
 export const matchOpenPseudoClass = node => {
   const { localName } = node;
-  if (localName === 'details' || localName === 'dialog') {
+  if (
+    (localName === 'details' || localName === 'dialog') &&
+    node.namespaceURI === NS_HTML
+  ) {
     return node.hasAttribute('open');
   }
   return false;
@@ -355,11 +365,14 @@ export const matchReadOnlyPseudoClass = (astName, node) => {
 export const matchRequiredPseudoClass = (astName, node, keys) => {
   const { localName } = node;
   let required = false;
-  if (localName === 'select' || localName === 'textarea') {
+  if (
+    (localName === 'select' || localName === 'textarea') &&
+    node.namespaceURI === NS_HTML
+  ) {
     if (node.required || node.hasAttribute('required')) {
       required = true;
     }
-  } else if (localName === 'input') {
+  } else if (localName === 'input' && node.namespaceURI === NS_HTML) {
     if (node.hasAttribute('type')) {
       const attrType = node.getAttribute('type');
       if (keys.has(attrType)) {

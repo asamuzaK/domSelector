@@ -2675,6 +2675,28 @@ describe('Evaluator', () => {
       assert.strictEqual(res, false, 'result');
     });
 
+    it('should match :local-link only on elements that match :any-link', () => {
+      const leaf = {
+        children: null,
+        name: 'local-link',
+        type: PS_CLASS_SELECTOR
+      };
+      const parent = document.getElementById('div0');
+      const evaluator = new Evaluator(window);
+      for (const [ns, expected] of [
+        ['http://www.w3.org/2000/svg', true],
+        ['http://www.w3.org/1998/Math/MathML', true],
+        [null, false]
+      ]) {
+        const node = document.createElementNS(ns, 'a');
+        node.setAttribute('href', './#foo');
+        parent.appendChild(node);
+        evaluator.setup(':local-link', node);
+        const res = evaluator.matchPseudoClassSelector(leaf, node, {});
+        assert.strictEqual(res, expected, `result for ${ns}|a`);
+      }
+    });
+
     it('should match <area> with relative URL against :local-link', () => {
       const leaf = {
         children: null,

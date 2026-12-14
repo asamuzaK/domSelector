@@ -624,12 +624,13 @@ export class PseudoClassEvaluator {
    */
   #matchDefaultPseudoClass(node) {
     const { localName } = node;
-    if (localName === 'option') {
+    if (localName === 'option' && node.namespaceURI === NS_HTML) {
       return node.hasAttribute('selected');
     }
     const attrType = node.getAttribute('type');
     if (
       localName === 'input' &&
+      node.namespaceURI === NS_HTML &&
       node.hasAttribute('type') &&
       node.hasAttribute('checked')
     ) {
@@ -644,7 +645,10 @@ export class PseudoClassEvaluator {
     ) {
       let form = node.parentNode;
       while (form) {
-        if (form.localName === 'form') {
+        if (
+          form.localName === 'form' &&
+          (this.#psDefaultCache?.has(form) || form.namespaceURI === NS_HTML)
+        ) {
           break;
         }
         form = form.parentNode;
@@ -664,12 +668,15 @@ export class PseudoClassEvaluator {
             const nodeName = refNode.localName;
             const nodeAttrType = refNode.getAttribute('type');
             let m;
-            if (nodeName === 'button') {
+            if (nodeName === 'button' && refNode.namespaceURI === NS_HTML) {
               m = !(
                 refNode.hasAttribute('type') &&
                 KEYS_INPUT_RESET.has(nodeAttrType)
               );
-            } else if (nodeName === 'input') {
+            } else if (
+              nodeName === 'input' &&
+              refNode.namespaceURI === NS_HTML
+            ) {
               m =
                 refNode.hasAttribute('type') &&
                 KEYS_INPUT_SUBMIT.has(nodeAttrType);
@@ -931,7 +938,7 @@ export class PseudoClassEvaluator {
    */
   #matchIndeterminatePseudoClass(node) {
     const { localName } = node;
-    if (localName === 'progress') {
+    if (localName === 'progress' && node.namespaceURI === NS_HTML) {
       return !node.hasAttribute('value');
     }
     if (localName === 'input' && node.type === 'checkbox') {
@@ -944,7 +951,11 @@ export class PseudoClassEvaluator {
       const nodeName = node.name;
       let parent = node.parentNode;
       while (parent) {
-        if (parent.localName === 'form') {
+        if (
+          parent.localName === 'form' &&
+          (this.#psIndeterminateCache?.has(parent) ||
+            parent.namespaceURI === NS_HTML)
+        ) {
           break;
         }
         parent = parent.parentNode;
@@ -996,11 +1007,7 @@ export class PseudoClassEvaluator {
    * @returns {boolean} True if matched, otherwise false.
    */
   #matchLocalLinkPseudoClass(node) {
-    const { localName } = node;
-    if (
-      (localName === 'a' || localName === 'area') &&
-      node.hasAttribute('href')
-    ) {
+    if (matchLinkPseudoClass(node)) {
       if (!this.#documentURL) {
         this.#documentURL = new URL(this.#evaluator.document.URL);
       }

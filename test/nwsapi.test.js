@@ -129,6 +129,31 @@ describe('nwsapi', () => {
       );
     });
 
+    it('should not evaluate indeterminate state on non-HTML elements', () => {
+      for (const ns of ['http://www.w3.org/2000/svg', null]) {
+        const progress = document.createElementNS(ns, 'progress');
+        document.body.appendChild(progress);
+        assert.strictEqual(
+          nw.isIndeterminate(progress),
+          false,
+          `${ns}|progress without value`
+        );
+      }
+      for (const ns of ['http://www.w3.org/2000/svg', null]) {
+        const nsForm = document.createElementNS(ns, 'form');
+        const radio = document.createElement('input');
+        radio.type = 'radio';
+        radio.name = 'group1';
+        nsForm.appendChild(radio);
+        document.getElementById('form1').appendChild(nsForm);
+        assert.strictEqual(
+          nw.isIndeterminate(radio),
+          false,
+          `radio in ${ns}|form with checked sibling in HTML form`
+        );
+      }
+    });
+
     it('should execute callback on node list and return array input', () => {
       const nodes = [
         document.getElementById('li1'),
@@ -559,6 +584,115 @@ describe('nwsapi', () => {
         const targetNodes = api.select(':target', document);
         assert.strictEqual(targetNodes.length, 1, 'target nodes count');
         assert.strictEqual(targetNodes[0].id, 'div0', 'matched target node id');
+      });
+
+      it('should evaluate :any-link and :link on HTML and SVG links only', () => {
+        const div0 = document.getElementById('div0');
+        const a = document.createElement('a');
+        const svgA = document.createElementNS(
+          'http://www.w3.org/2000/svg',
+          'a'
+        );
+        const svgArea = document.createElementNS(
+          'http://www.w3.org/2000/svg',
+          'area'
+        );
+        const nullA = document.createElementNS(null, 'a');
+        const abbr = document.createElement('abbr');
+        const mathA = document.createElementNS(
+          'http://www.w3.org/1998/Math/MathML',
+          'a'
+        );
+        const upperA = document.createElementNS(
+          'http://www.w3.org/1999/xhtml',
+          'A'
+        );
+        for (const node of [a, svgA, svgArea, nullA, abbr, mathA, upperA]) {
+          const p = document.createElement('p');
+          node.setAttribute('href', '#foo');
+          node.appendChild(p);
+          div0.appendChild(node);
+        }
+        assert.strictEqual(api.match(':any-link', a), true, 'HTML a');
+        assert.strictEqual(api.match(':link', abbr), false, 'HTML abbr');
+        assert.strictEqual(
+          api.match(':any-link > p', svgA.firstChild),
+          true,
+          'p in SVG a'
+        );
+        assert.strictEqual(
+          api.match(':link > p', svgArea.firstChild),
+          false,
+          'p in SVG area'
+        );
+        assert.strictEqual(
+          api.closest(':any-link', nullA.firstChild),
+          null,
+          'p in null namespace a'
+        );
+        assert.strictEqual(
+          api.match(':link > p', mathA.firstChild),
+          true,
+          'p in MathML a'
+        );
+        assert.strictEqual(
+          api.match(':link > p', upperA.firstChild),
+          false,
+          'p in HTML element with local name A'
+        );
+      });
+
+      it('should evaluate :read-only and :read-write on non-HTML parents', () => {
+        const div0 = document.getElementById('div0');
+        for (const ns of ['http://www.w3.org/2000/svg', null]) {
+          const textarea = document.createElementNS(ns, 'textarea');
+          const p1 = document.createElement('p');
+          textarea.appendChild(p1);
+          div0.appendChild(textarea);
+          assert.strictEqual(
+            api.match(':read-write > p', p1),
+            false,
+            `p in ${ns}|textarea is not in read-write`
+          );
+          assert.strictEqual(
+            api.match(':read-only > p', p1),
+            true,
+            `p in ${ns}|textarea is in read-only`
+          );
+          // An element in an editing host is editable.
+          const host = document.createElement('div');
+          const input = document.createElementNS(ns, 'input');
+          const p2 = document.createElement('p');
+          host.setAttribute('contenteditable', '');
+          input.appendChild(p2);
+          host.appendChild(input);
+          div0.appendChild(host);
+          assert.strictEqual(
+            api.match(':read-write > p', p2),
+            true,
+            `p in ${ns}|input in editing host is in read-write`
+          );
+          assert.strictEqual(
+            api.match(':read-only > p', p2),
+            false,
+            `p in ${ns}|input in editing host is not in read-only`
+          );
+          const fieldset = document.createElement('fieldset');
+          const host2 = document.createElement('div');
+          const textarea2 = document.createElementNS(ns, 'textarea');
+          const p3 = document.createElement('p');
+          fieldset.setAttribute('disabled', '');
+          host2.setAttribute('contenteditable', '');
+          textarea2.appendChild(p3);
+          host2.appendChild(textarea2);
+          fieldset.appendChild(host2);
+          div0.appendChild(fieldset);
+          assert.strictEqual(
+            api.match(':read-only > p', p3),
+            false,
+            `p in ${ns}|textarea in editing host in disabled fieldset`
+          );
+        }
       });
 
       it('should find nearest matching ancestor element via closest()', () => {
