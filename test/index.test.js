@@ -2607,6 +2607,46 @@ describe('DOMSelector', () => {
       );
     });
 
+    it('should match form pseudo-classes by the input type state', () => {
+      const div0 = document.getElementById('div0');
+      div0.innerHTML = `<form>
+          <input type="CHECKBOX" id="check" checked>
+          <input type="Radio" id="radio">
+          <input type="TEXT" id="text" placeholder="foo" required>
+          <input type="foo" id="foo" placeholder="foo" required>
+          <input type="NUMBER" id="number" min="1" value="0">
+          <button type="RESET" id="reset"></button>
+          <input type="Submit" id="submit">
+        </form>`;
+      const check = document.getElementById('check');
+      const radio = document.getElementById('radio');
+      const text = document.getElementById('text');
+      const foo = document.getElementById('foo');
+      const number = document.getElementById('number');
+      const submit = document.getElementById('submit');
+      radio.checked = true;
+      const domSelector = new DOMSelector(window);
+      assert.deepEqual(domSelector.querySelectorAll(':checked', div0), [
+        check,
+        radio
+      ]);
+      assert.deepEqual(domSelector.querySelectorAll(':default', div0), [
+        check,
+        submit
+      ]);
+      assert.deepEqual(domSelector.querySelectorAll(':required', div0), [
+        text,
+        foo
+      ]);
+      assert.deepEqual(
+        domSelector.querySelectorAll(':placeholder-shown', div0),
+        [text, foo]
+      );
+      assert.deepEqual(domSelector.querySelectorAll(':out-of-range', div0), [
+        number
+      ]);
+    });
+
     it('should not match form pseudo-classes on other non-HTML elements', () => {
       const div0 = document.getElementById('div0');
       const svgDetails = document.createElementNS(

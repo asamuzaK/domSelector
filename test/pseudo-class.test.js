@@ -844,6 +844,23 @@ describe('PseudoClassEvaluator', () => {
         'result'
       );
     });
+
+    it('should match :checked for checkbox with type in uppercase', () => {
+      const leaf = {
+        children: null,
+        name: 'checked',
+        type: PS_CLASS_SELECTOR
+      };
+      const node = document.createElement('input');
+      node.setAttribute('type', 'CHECKBOX');
+      node.checked = true;
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(leaf, node, {}),
+        true,
+        'result'
+      );
+    });
   });
 
   describe('match :default pseudo-class', () => {
@@ -1118,6 +1135,59 @@ describe('PseudoClassEvaluator', () => {
         true,
         'matches :default for HTML button'
       );
+    });
+
+    it('matches :default by the input and button type state', () => {
+      const ast = { name: 'default', type: PS_CLASS_SELECTOR };
+      const form2 = document.createElement('form');
+      const checkbox = document.createElement('input');
+      checkbox.setAttribute('type', 'CHECKBOX');
+      checkbox.setAttribute('checked', '');
+      const radio = document.createElement('input');
+      radio.setAttribute('type', 'Radio');
+      radio.setAttribute('checked', '');
+      const resetButton2 = document.createElement('button');
+      resetButton2.setAttribute('type', 'RESET');
+      const inputSubmit2 = document.createElement('input');
+      inputSubmit2.setAttribute('type', 'Submit');
+      inputSubmit2.setAttribute('checked', '');
+      form2.appendChild(checkbox);
+      form2.appendChild(radio);
+      form2.appendChild(resetButton2);
+      form2.appendChild(inputSubmit2);
+      const form3 = document.createElement('form');
+      const inputImage = document.createElement('input');
+      inputImage.setAttribute('type', 'IMAGE');
+      form3.appendChild(inputImage);
+      document.getElementById('div0').appendChild(form2);
+      document.getElementById('div0').appendChild(form3);
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(ast, checkbox, {}),
+        true,
+        'matches checkbox with type in uppercase'
+      );
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(ast, radio, {}),
+        true,
+        'matches radio with type in mixed case'
+      );
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(ast, resetButton2, {}),
+        false,
+        'fails for reset button with type in uppercase'
+      );
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(ast, inputSubmit2, {}),
+        true,
+        'matches submit button with checked attribute'
+      );
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(ast, inputImage, {}),
+        true,
+        'matches image button with type in uppercase'
+      );
+      form2.remove();
+      form3.remove();
     });
   });
 

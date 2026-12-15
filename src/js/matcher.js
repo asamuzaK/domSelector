@@ -211,11 +211,8 @@ export const matchCheckedPseudoClass = node => {
   if (localName === 'option') {
     return node.selected;
   }
-  if (localName === 'input') {
-    const attrType = node.getAttribute('type');
-    if (node.checked) {
-      return attrType === 'checkbox' || attrType === 'radio';
-    }
+  if (localName === 'input' && node.checked) {
+    return node.type === 'checkbox' || node.type === 'radio';
   }
   return false;
 };
@@ -272,14 +269,8 @@ export const matchPlaceholderShownPseudoClass = (node, keys) => {
     const { localName } = node;
     if (localName === 'textarea') {
       targetNode = node;
-    } else if (localName === 'input') {
-      if (node.hasAttribute('type')) {
-        if (keys.has(node.getAttribute('type'))) {
-          targetNode = node;
-        }
-      } else {
-        targetNode = node;
-      }
+    } else if (localName === 'input' && keys.has(node.type)) {
+      targetNode = node;
     }
     if (targetNode) {
       return node.value === '';
@@ -296,9 +287,8 @@ export const matchPlaceholderShownPseudoClass = (node, keys) => {
  * @returns {boolean} True if matches, otherwise false.
  */
 export const matchRangePseudoClass = (astName, node, keys) => {
-  const { localName, namespaceURI } = node;
-  const attrType = node.getAttribute('type');
-  if (localName === 'input' && namespaceURI === NS_HTML && keys.has(attrType)) {
+  const { localName, namespaceURI, type } = node;
+  if (localName === 'input' && namespaceURI === NS_HTML && keys.has(type)) {
     const flowed = node.validity.rangeUnderflow || node.validity.rangeOverflow;
     let matched;
     if (astName === 'out-of-range') {
@@ -308,7 +298,7 @@ export const matchRangePseudoClass = (astName, node, keys) => {
         !flowed &&
         (node.hasAttribute('min') ||
           node.hasAttribute('max') ||
-          attrType === 'range');
+          type === 'range');
     }
     return matched && !isBarredFromConstraintValidation(node);
   }
@@ -367,14 +357,10 @@ export const matchRequiredPseudoClass = (astName, node, keys) => {
       required = true;
     }
   } else if (localName === 'input' && node.namespaceURI === NS_HTML) {
-    if (node.hasAttribute('type')) {
-      const attrType = node.getAttribute('type');
-      if (keys.has(attrType)) {
-        if (node.required || node.hasAttribute('required')) {
-          required = true;
-        }
-      }
-    } else if (node.required || node.hasAttribute('required')) {
+    if (
+      keys.has(node.type) &&
+      (node.required || node.hasAttribute('required'))
+    ) {
       required = true;
     }
   } else {
