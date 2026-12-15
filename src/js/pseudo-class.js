@@ -54,6 +54,7 @@ import {
 } from './constant.js';
 const KEYS_FORM_PS_VALID = new Set(FORM_PARTS);
 const KEYS_INPUT_CHECK = new Set(INPUT_CHECK);
+const KEYS_INPUT_LENGTH = new Set(INPUT_TEXT);
 const KEYS_INPUT_PLACEHOLDER = new Set([...INPUT_TEXT, 'number']);
 const KEYS_INPUT_RANGE = new Set([...INPUT_DATE, 'number', 'range']);
 const KEYS_INPUT_REQUIRED = new Set([...INPUT_CHECK, ...INPUT_EDIT, 'file']);
@@ -1038,19 +1039,33 @@ export class PseudoClassEvaluator {
 
   /**
    * Checks if a form part satisfies its constraints.
+   * The DOM does not tell a user edit from a script change, so maxlength and
+   * minlength are rechecked only where they apply and only for a value that
+   * differs from the default value.
    * @private
    * @param {Element} node - The Element node.
    * @returns {boolean} True if the node satisfies its constraints.
    */
   #satisfiesConstraints(node) {
-    let { valid } = node.validity;
-    if (valid && node.maxLength >= 0) {
-      valid = node.maxLength >= node.value.length;
+    const { valid } = node.validity;
+    const { localName, maxLength, minLength } = node;
+    if (
+      !valid ||
+      (maxLength < 0 && minLength < 0) ||
+      (localName !== 'textarea' &&
+        !(localName === 'input' && KEYS_INPUT_LENGTH.has(node.type)))
+    ) {
+      return valid;
     }
-    if (valid && node.minLength >= 0) {
-      valid = node.minLength <= node.value.length;
+    const { value } = node;
+    if (value === node.defaultValue) {
+      return true;
     }
-    return valid;
+    const { length } = value;
+    return !(
+      (maxLength >= 0 && length > maxLength) ||
+      (minLength >= 0 && length > 0 && length < minLength)
+    );
   }
 
   /**
