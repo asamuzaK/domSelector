@@ -695,63 +695,6 @@ export const getFormOwner = node => {
 };
 
 /**
- * Check if the radio button group of a radio button has a checked member.
- * @see https://html.spec.whatwg.org/multipage/input.html#radio-button-group
- * @param {Element} node - The input element in the Radio Button state.
- * @param {WeakMap<Node, Map<string, boolean>>} [groupCache] - Cache for groups.
- * @returns {boolean} - True if a member of the group is checked.
- */
-export const hasCheckedRadioInGroup = (node, groupCache = new WeakMap()) => {
-  if (node.checked) {
-    return true;
-  }
-  const name = node.getAttribute('name');
-  if (!name) {
-    return false;
-  }
-  const owner = getFormOwner(node);
-  const key = owner ?? node.getRootNode();
-  let names = groupCache.get(key);
-  if (!names) {
-    names = new Map();
-    groupCache.set(key, names);
-  }
-  let checked = names.get(name);
-  if (checked === undefined) {
-    const isCheckedMember = item =>
-      item.checked &&
-      item.localName === 'input' &&
-      item.namespaceURI === NS_HTML &&
-      item.type === 'radio' &&
-      item.getAttribute('name') === name &&
-      getFormOwner(item) === owner;
-    checked = false;
-    // The elements of a connected form include the controls elsewhere that
-    // refer to it through the form attribute.
-    if (owner?.isConnected) {
-      for (const control of owner.elements) {
-        if (isCheckedMember(control)) {
-          checked = true;
-          break;
-        }
-      }
-    } else {
-      const walker = node.ownerDocument.createTreeWalker(key, SHOW_ELEMENT);
-      let refNode = walker.currentNode;
-      while (refNode) {
-        if (isCheckedMember(refNode)) {
-          checked = true;
-          break;
-        }
-        refNode = walker.nextNode();
-      }
-    }
-    names.set(name, checked);
-  }
-  return checked;
-};
-
-/**
  * Check if a node is visible.
  * @param {Element} node - The Element node.
  * @returns {boolean} - True if the node is visible.

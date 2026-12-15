@@ -21,7 +21,6 @@ import {
   findBestSeed,
   generateException,
   getFormOwner,
-  hasCheckedRadioInGroup,
   isBarredFromConstraintValidation,
   isCustomElement,
   isFocusVisible,
@@ -49,6 +48,7 @@ import {
   NS_HTML,
   PS_CLASS_SELECTOR,
   SHOW_ALL,
+  SHOW_ELEMENT,
   SYNTAX_ERR,
   TEXT_NODE,
   TYPE_SELECTOR
@@ -933,6 +933,66 @@ export class PseudoClassEvaluator {
   }
 
   /**
+   * Checks if the radio button group of a radio button has a checked member.
+   * @private
+   * @see https://html.spec.whatwg.org/multipage/input.html#radio-button-group
+   * @param {Element} node - The input element in the Radio Button state.
+   * @returns {boolean} True if a member of the group is checked.
+   */
+  #hasCheckedRadioInGroup(node) {
+    if (node.checked) {
+      return true;
+    }
+    const name = node.getAttribute('name');
+    if (!name) {
+      return false;
+    }
+    const owner = getFormOwner(node);
+    const key = owner ?? node.getRootNode();
+    if (!this.#psIndeterminateCache) {
+      this.#psIndeterminateCache = new WeakMap();
+    }
+    let names = this.#psIndeterminateCache.get(key);
+    if (!names) {
+      names = new Map();
+      this.#psIndeterminateCache.set(key, names);
+    }
+    let checked = names.get(name);
+    if (checked === undefined) {
+      const isCheckedMember = item =>
+        item.checked &&
+        item.localName === 'input' &&
+        item.namespaceURI === NS_HTML &&
+        item.type === 'radio' &&
+        item.getAttribute('name') === name &&
+        getFormOwner(item) === owner;
+      checked = false;
+      // The elements of a connected form include the controls elsewhere that
+      // refer to it through the form attribute.
+      if (owner?.isConnected) {
+        for (const control of owner.elements) {
+          if (isCheckedMember(control)) {
+            checked = true;
+            break;
+          }
+        }
+      } else {
+        const walker = node.ownerDocument.createTreeWalker(key, SHOW_ELEMENT);
+        let refNode = walker.currentNode;
+        while (refNode) {
+          if (isCheckedMember(refNode)) {
+            checked = true;
+            break;
+          }
+          refNode = walker.nextNode();
+        }
+      }
+      names.set(name, checked);
+    }
+    return checked;
+  }
+
+  /**
    * Evaluates the :indeterminate pseudo-class.
    * @private
    * @param {Element} node - The Element node.
@@ -947,10 +1007,7 @@ export class PseudoClassEvaluator {
       return node.indeterminate;
     }
     if (localName === 'input' && node.type === 'radio') {
-      if (!this.#psIndeterminateCache) {
-        this.#psIndeterminateCache = new WeakMap();
-      }
-      return !hasCheckedRadioInGroup(node, this.#psIndeterminateCache);
+      return !this.#hasCheckedRadioInGroup(node);
     }
     return false;
   }

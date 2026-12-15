@@ -2603,6 +2603,109 @@ describe('PseudoClassEvaluator', () => {
       );
     });
 
+    it('evaluates radio button groups of a form that is not connected', () => {
+      const div0 = document.getElementById('div0');
+      div0.innerHTML = '<form id="form0"></form>';
+      const form = document.createElement('form');
+      form.innerHTML = `<input type="radio" name="group" form="form0" checked>
+        <input type="radio" name="group">
+        <input type="radio" name="other">`;
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(ast, form.children[1], {}),
+        false,
+        'returns false if checked radio has the same form owner'
+      );
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(ast, form.children[2], {}),
+        true,
+        'returns true if no radio in the group is checked'
+      );
+    });
+
+    it('evaluates radio button groups in the same tree', () => {
+      const div0 = document.getElementById('div0');
+      div0.innerHTML = `<div id="host"></div>
+        <input type="radio" name="group" checked>`;
+      const shadow = document.getElementById('host').attachShadow({
+        mode: 'open'
+      });
+      shadow.innerHTML = '<input type="radio" name="group">';
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(ast, shadow.firstChild, {}),
+        true,
+        'returns true for radio in shadow tree'
+      );
+      const div = document.createElement('div');
+      div.innerHTML = `<input type="radio" name="group">
+        <input type="radio" name="group" checked>`;
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(ast, div.firstChild, {}),
+        false,
+        'returns false for radio in detached tree with checked radio'
+      );
+      const root = document.createElement('input');
+      root.type = 'radio';
+      root.name = 'group';
+      root.checked = true;
+      root.innerHTML = '<input type="radio" name="group">';
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(ast, root.firstChild, {}),
+        false,
+        'returns false if root of tree is checked radio'
+      );
+    });
+
+    it('evaluates radio buttons without name', () => {
+      const div0 = document.getElementById('div0');
+      div0.innerHTML = `<input type="radio" id="radio0">
+        <input type="radio" checked>
+        <input type="radio" name="" id="radio1">
+        <input type="radio" name="" checked>`;
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(
+          ast,
+          document.getElementById('radio0'),
+          {}
+        ),
+        true,
+        'returns true for radio without name'
+      );
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(
+          ast,
+          document.getElementById('radio1'),
+          {}
+        ),
+        true,
+        'returns true for radio with empty name'
+      );
+    });
+
+    it('ignores elements other than HTML input elements', () => {
+      const div0 = document.getElementById('div0');
+      div0.innerHTML = '<input type="radio" name="group" id="radio0">';
+      for (const [ns, localName] of [
+        ['http://www.w3.org/2000/svg', 'input'],
+        [null, 'input'],
+        ['http://www.w3.org/1999/xhtml', 'div']
+      ]) {
+        const elm = document.createElementNS(ns, localName);
+        elm.setAttribute('name', 'group');
+        elm.type = 'radio';
+        elm.checked = true;
+        div0.appendChild(elm);
+      }
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(
+          ast,
+          document.getElementById('radio0'),
+          {}
+        ),
+        true,
+        'returns true if no HTML radio in the group is checked'
+      );
+    });
+
     it('evaluates checkedness of the radio itself', () => {
       const div0 = document.getElementById('div0');
       div0.innerHTML = '<input type="radio" name="group" checked>';

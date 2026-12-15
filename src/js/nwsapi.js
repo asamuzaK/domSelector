@@ -7,7 +7,7 @@
 /* import */
 import { LRUCache } from 'lru-cache';
 import {
-  hasCheckedRadioInGroup,
+  getFormOwner,
   isContentEditable,
   isInDisabledFieldset
 } from './utility.js';
@@ -20,7 +20,8 @@ import {
   MIME_HTML,
   NS_HTML,
   NS_MATHML,
-  NS_SVG
+  NS_SVG,
+  SHOW_ELEMENT
 } from './constant.js';
 const F_INIT = '"use strict";return function resolver(c,f,x,r)';
 const S_HEAD = 'var e,n,o,j=r.length-1,k=-1';
@@ -204,6 +205,52 @@ export const isTarget = node => {
   const document = node.ownerDocument;
   const { hash } = new URL(document.URL);
   return hash === `#${node.id}` && document.contains(node);
+};
+
+/**
+ * Checks if the radio button group of a radio button has a checked member.
+ * @see https://html.spec.whatwg.org/multipage/input.html#radio-button-group
+ * @param {Element} node - The input element in the Radio Button state.
+ * @returns {boolean} True if a member of the group is checked.
+ */
+export const hasCheckedRadioInGroup = node => {
+  if (node.checked) {
+    return true;
+  }
+  const name = node.getAttribute('name');
+  if (!name) {
+    return false;
+  }
+  const owner = getFormOwner(node);
+  const isCheckedMember = item =>
+    item.checked &&
+    item.localName === 'input' &&
+    item.namespaceURI === NS_HTML &&
+    item.type === 'radio' &&
+    item.getAttribute('name') === name &&
+    getFormOwner(item) === owner;
+  // The elements of a connected form include the controls elsewhere that
+  // refer to it through the form attribute.
+  if (owner?.isConnected) {
+    for (const control of owner.elements) {
+      if (isCheckedMember(control)) {
+        return true;
+      }
+    }
+    return false;
+  }
+  const walker = node.ownerDocument.createTreeWalker(
+    owner ?? node.getRootNode(),
+    SHOW_ELEMENT
+  );
+  let refNode = walker.currentNode;
+  while (refNode) {
+    if (isCheckedMember(refNode)) {
+      return true;
+    }
+    refNode = walker.nextNode();
+  }
+  return false;
 };
 
 /**
