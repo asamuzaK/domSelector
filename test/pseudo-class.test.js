@@ -2635,6 +2635,54 @@ describe('PseudoClassEvaluator', () => {
       );
     });
 
+    it('should not recheck length for an empty or default value', () => {
+      const div0 = document.getElementById('div0');
+      div0.innerHTML = `<form id="form">
+        <input id="empty" minlength="3" value="abcd">
+        <input id="default" maxlength="2" value="abcd">
+        <textarea id="textarea" maxlength="1">xyz</textarea>
+      </form>`;
+      document.getElementById('empty').value = '';
+      for (const id of ['empty', 'default', 'textarea', 'form']) {
+        const node = document.getElementById(id);
+        assert.strictEqual(
+          pseudoEvaluator.matchPseudoClassSelector(astValid, node, {}),
+          true,
+          `${id} matches :valid`
+        );
+        assert.strictEqual(
+          pseudoEvaluator.matchPseudoClassSelector(astInvalid, node, {}),
+          false,
+          `${id} does not match :invalid`
+        );
+      }
+      div0.innerHTML = '';
+    });
+
+    it('should not recheck length where maxlength and minlength do not apply', () => {
+      const div0 = document.getElementById('div0');
+      div0.innerHTML = `<form id="form">
+        <input id="number" type="number" minlength="5">
+        <input id="date" type="date" maxlength="1">
+      </form>`;
+      document.getElementById('number').value = '1';
+      document.getElementById('date').value = '2026-12-15';
+      for (const id of ['number', 'date', 'form']) {
+        const node = document.getElementById(id);
+        assert.strictEqual(
+          pseudoEvaluator.matchPseudoClassSelector(astValid, node, {}),
+          true,
+          `${id} matches :valid`
+        );
+        assert.strictEqual(
+          pseudoEvaluator.matchPseudoClassSelector(astInvalid, node, {}),
+          false,
+          `${id} does not match :invalid`
+        );
+      }
+      div0.innerHTML = '';
+    });
+
     it('fails for form parts barred from constraint validation', () => {
       const div0 = document.getElementById('div0');
       div0.innerHTML = `<input id="disabled" required disabled>
