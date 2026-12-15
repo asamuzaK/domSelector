@@ -38,11 +38,11 @@
     "commander": "^15.1.0",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
-    "eslint-plugin-jsdoc": "^65.8.2",
+    "eslint-plugin-jsdoc": "^65.8.3",
     "eslint-plugin-prettier": "^5.5.7",
     "eslint-plugin-regexp": "^3.3.3",
     "eslint-plugin-unicorn": "^81.0.2",
-    "glob": "^15.0.3",
+    "glob": "^15.0.5",
     "globals": "^17.15.0",
     "jsdom": "^31.3.0",
     "minimatch": "^11.0.13",
@@ -82,5 +82,5 @@
   "engines": {
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   },
-  "version": "10.0.9"
+  "version": "10.0.10"
 }
