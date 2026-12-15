@@ -2884,6 +2884,21 @@ describe('DOMSelector', () => {
       );
     });
 
+    it('should query :default buttons by their form owner', () => {
+      const div0 = document.getElementById('div0');
+      div0.innerHTML = `<button id="outside" form="form2"></button>
+        <form id="form2">
+          <button id="other" form="form3"></button>
+          <button id="inside"></button>
+        </form>
+        <form id="form3"></form>`;
+      const domSelector = new DOMSelector(window);
+      assert.deepEqual(domSelector.querySelectorAll(':default', div0), [
+        document.getElementById('outside'),
+        document.getElementById('other')
+      ]);
+    });
+
     it('should throw DOMException for invalid selector', () => {
       const domSelector = new DOMSelector(window);
       assert.throws(
