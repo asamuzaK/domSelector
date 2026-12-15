@@ -654,11 +654,14 @@ export const isBarredFromConstraintValidation = node => {
   // One walk for both ancestor rules: a disabled fieldset and a datalist.
   let current = node.parentNode;
   while (current) {
-    const { localName: name } = current;
+    const { localName: name, namespaceURI } = current;
+    if (name === 'datalist' && namespaceURI === NS_HTML) {
+      return true;
+    }
     if (
-      (name === 'datalist' || name === 'fieldset') &&
-      current.namespaceURI === NS_HTML &&
-      (name === 'datalist' || isDisabledByFieldset(current, node))
+      name === 'fieldset' &&
+      namespaceURI === NS_HTML &&
+      isDisabledByFieldset(current, node)
     ) {
       return true;
     }
