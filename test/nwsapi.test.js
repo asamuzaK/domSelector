@@ -695,6 +695,29 @@ describe('nwsapi', () => {
         }
       });
 
+      it('should evaluate :read-only and :read-write in non-HTML fieldsets', () => {
+        const div0 = document.getElementById('div0');
+        for (const ns of ['http://www.w3.org/2000/svg', null]) {
+          const fieldset = document.createElementNS(ns, 'fieldset');
+          const textarea = document.createElement('textarea');
+          const input = document.createElement('input');
+          fieldset.setAttribute('disabled', '');
+          fieldset.appendChild(textarea);
+          fieldset.appendChild(input);
+          div0.appendChild(fieldset);
+          assert.strictEqual(
+            api.match('div :read-write', textarea),
+            true,
+            `textarea in ${ns}|fieldset is read-write`
+          );
+          assert.strictEqual(
+            api.match('div :read-only', input),
+            false,
+            `input in ${ns}|fieldset is not read-only`
+          );
+        }
+      });
+
       it('should find nearest matching ancestor element via closest()', () => {
         const span1 = document.getElementById('span1');
         const dl1 = document.getElementById('dl1');

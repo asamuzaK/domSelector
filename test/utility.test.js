@@ -1626,6 +1626,32 @@ describe('utility functions', () => {
       assert.strictEqual(res, true, 'result');
     });
 
+    it('should return false for input in non-HTML disabled fieldset', () => {
+      for (const ns of ['http://www.w3.org/2000/svg', null]) {
+        const field = document.createElementNS(ns, 'fieldset');
+        const node = document.createElement('input');
+        field.appendChild(node);
+        field.setAttribute('disabled', 'disabled');
+        const parent = document.getElementById('div0');
+        parent.appendChild(field);
+        const res = func(node);
+        assert.strictEqual(res, false, `result ${ns}`);
+      }
+    });
+
+    it('should return true for input in HTML disabled fieldset in non-HTML fieldset', () => {
+      const outer = document.createElementNS(null, 'fieldset');
+      const field = document.createElement('fieldset');
+      const node = document.createElement('input');
+      field.appendChild(node);
+      field.setAttribute('disabled', 'disabled');
+      outer.appendChild(field);
+      const parent = document.getElementById('div0');
+      parent.appendChild(outer);
+      const res = func(node);
+      assert.strictEqual(res, true, 'result');
+    });
+
     it('should return true for input in first legend of nested fieldset', () => {
       const outer = document.createElement('fieldset');
       const inner = document.createElement('fieldset');
@@ -1795,6 +1821,54 @@ describe('utility functions', () => {
       parent.appendChild(select);
       const res = func(node);
       assert.strictEqual(res, true, 'result');
+    });
+
+    it('should return false for button in non-HTML select', () => {
+      for (const ns of ['http://www.w3.org/2000/svg', null]) {
+        const select = document.createElementNS(ns, 'select');
+        const node = document.createElement('button');
+        select.appendChild(node);
+        const parent = document.getElementById('div0');
+        parent.appendChild(select);
+        const res = func(node);
+        assert.strictEqual(res, false, `result ${ns}`);
+      }
+    });
+
+    it('should return true for input in datalist', () => {
+      const datalist = document.createElement('datalist');
+      const div = document.createElement('div');
+      const node = document.createElement('input');
+      div.appendChild(node);
+      datalist.appendChild(div);
+      const parent = document.getElementById('div0');
+      parent.appendChild(datalist);
+      const res = func(node);
+      assert.strictEqual(res, true, 'result');
+    });
+
+    it('should return true for input in non-HTML element in datalist', () => {
+      const datalist = document.createElement('datalist');
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      const node = document.createElement('input');
+      g.appendChild(node);
+      datalist.appendChild(g);
+      const parent = document.getElementById('div0');
+      parent.appendChild(datalist);
+      const res = func(node);
+      assert.strictEqual(res, true, 'result');
+    });
+
+    it('should return false for input in non-HTML datalist', () => {
+      for (const ns of ['http://www.w3.org/2000/svg', null]) {
+        const datalist = document.createElementNS(ns, 'datalist');
+        const node = document.createElement('input');
+        datalist.appendChild(node);
+        const parent = document.getElementById('div0');
+        parent.appendChild(datalist);
+        const res = func(node);
+        assert.strictEqual(res, false, `result ${ns}`);
+      }
     });
 
     it('should return true for reset and button buttons', () => {

@@ -1466,6 +1466,36 @@ describe('matcher', () => {
       assert.strictEqual(res, false, 'result');
     });
 
+    it('should return false for input in datalist', () => {
+      const datalist = document.createElement('datalist');
+      const node = document.createElement('input');
+      node.setAttribute('type', 'number');
+      node.setAttribute('min', '1');
+      node.setAttribute('max', '10');
+      node.setAttribute('value', '50');
+      datalist.appendChild(node);
+      document.getElementById('div0').appendChild(datalist);
+      assert.strictEqual(func('in-range', node, keys), false, 'in-range');
+      assert.strictEqual(func('out-of-range', node, keys), false, 'out');
+    });
+
+    it('should return true for input in non-HTML datalist or fieldset', () => {
+      for (const name of ['datalist', 'fieldset']) {
+        const parent = document.createElementNS(
+          'http://www.w3.org/2000/svg',
+          name
+        );
+        const node = document.createElement('input');
+        node.setAttribute('type', 'number');
+        node.setAttribute('max', '10');
+        node.setAttribute('value', '50');
+        parent.setAttribute('disabled', '');
+        parent.appendChild(node);
+        document.getElementById('div0').appendChild(parent);
+        assert.strictEqual(func('out-of-range', node, keys), true, name);
+      }
+    });
+
     it('should return false for in-range on unsupported text type', () => {
       const node = document.createElement('input');
       node.setAttribute('type', 'text');

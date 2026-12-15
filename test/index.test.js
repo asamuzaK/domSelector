@@ -2516,6 +2516,64 @@ describe('DOMSelector', () => {
       assert.strictEqual(domSelector.matches(':read-write', input), false);
     });
 
+    it('should check fieldset, datalist and select ancestors per HTML', () => {
+      const div0 = document.getElementById('div0');
+      const fieldset = document.createElementNS(
+        'http://www.w3.org/2000/svg',
+        'fieldset'
+      );
+      const input = document.createElement('input');
+      const text = document.createElement('input');
+      fieldset.setAttribute('disabled', '');
+      input.setAttribute('type', 'number');
+      input.setAttribute('max', '5');
+      input.setAttribute('value', '3');
+      text.setAttribute('pattern', 'b');
+      text.setAttribute('value', 'a');
+      fieldset.appendChild(input);
+      fieldset.appendChild(text);
+      div0.appendChild(fieldset);
+      const form = document.createElement('form');
+      const datalist = document.createElementNS(null, 'datalist');
+      const required = document.createElement('input');
+      required.setAttribute('required', '');
+      datalist.appendChild(required);
+      form.appendChild(datalist);
+      div0.appendChild(form);
+      const select = document.createElementNS(
+        'http://www.w3.org/2000/svg',
+        'select'
+      );
+      const button = document.createElement('button');
+      select.appendChild(button);
+      div0.appendChild(select);
+      const domSelector = new DOMSelector(window);
+      assert.strictEqual(domSelector.matches(':disabled', input), false);
+      assert.strictEqual(domSelector.matches(':enabled', input), true);
+      assert.strictEqual(domSelector.matches(':read-write', input), true);
+      assert.strictEqual(domSelector.matches(':in-range', input), true);
+      assert.strictEqual(domSelector.matches(':invalid', text), true);
+      assert.strictEqual(domSelector.matches(':invalid', required), true);
+      assert.strictEqual(domSelector.matches(':invalid', form), true);
+      assert.strictEqual(domSelector.matches(':valid', button), true);
+      assert.deepEqual(domSelector.querySelectorAll(':disabled', div0), []);
+      const htmlDatalist = document.createElement('datalist');
+      const range = document.createElement('input');
+      range.setAttribute('type', 'number');
+      range.setAttribute('max', '5');
+      range.setAttribute('value', '9');
+      htmlDatalist.appendChild(range);
+      div0.appendChild(htmlDatalist);
+      assert.strictEqual(domSelector.matches(':out-of-range', range), false);
+      assert.deepEqual(domSelector.querySelectorAll(':in-range', div0), [
+        input
+      ]);
+      assert.deepEqual(
+        domSelector.querySelectorAll('fieldset > :read-write', div0),
+        [input, text]
+      );
+    });
+
     it('should match :link and :any-link on HTML and SVG links only', () => {
       const div0 = document.getElementById('div0');
       const htmlA = document.createElement('a');

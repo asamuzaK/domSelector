@@ -9,6 +9,7 @@ import {
   getDirectionality,
   getLanguageAttribute,
   getType,
+  isBarredFromConstraintValidation,
   isContentEditable,
   isHTMLElement,
   isInDisabledFieldset,
@@ -297,26 +298,19 @@ export const matchPlaceholderShownPseudoClass = (node, keys) => {
 export const matchRangePseudoClass = (astName, node, keys) => {
   const { localName, namespaceURI } = node;
   const attrType = node.getAttribute('type');
-  if (
-    localName === 'input' &&
-    namespaceURI === NS_HTML &&
-    !(node.readOnly || node.hasAttribute('readonly')) &&
-    !(node.disabled || node.hasAttribute('disabled')) &&
-    keys.has(attrType) &&
-    !isInDisabledFieldset(node)
-  ) {
+  if (localName === 'input' && namespaceURI === NS_HTML && keys.has(attrType)) {
     const flowed = node.validity.rangeUnderflow || node.validity.rangeOverflow;
+    let matched;
     if (astName === 'out-of-range') {
-      return flowed;
+      matched = flowed;
+    } else {
+      matched =
+        !flowed &&
+        (node.hasAttribute('min') ||
+          node.hasAttribute('max') ||
+          attrType === 'range');
     }
-    if (flowed) {
-      return false;
-    }
-    return (
-      node.hasAttribute('min') ||
-      node.hasAttribute('max') ||
-      attrType === 'range'
-    );
+    return matched && !isBarredFromConstraintValidation(node);
   }
   return false;
 };
