@@ -2566,6 +2566,78 @@ describe('PseudoClassEvaluator', () => {
         );
       });
     });
+
+    it('evaluates radio button groups by form owner and type state', () => {
+      const div0 = document.getElementById('div0');
+      div0.innerHTML = `<input type="radio" name="group" id="radio0">
+        <form id="form0"><input type="radio" name="group" checked></form>
+        <input type="radio" name="other" id="radio1" form="form0">
+        <input type="radio" name="other" id="radio2">
+        <input type="RADIO" name="other" checked>`;
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(
+          ast,
+          document.getElementById('radio0'),
+          {}
+        ),
+        true,
+        'returns true if checked radio has another form owner'
+      );
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(
+          ast,
+          document.getElementById('radio1'),
+          {}
+        ),
+        true,
+        'returns true if form attribute sets another form owner'
+      );
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(
+          ast,
+          document.getElementById('radio2'),
+          {}
+        ),
+        false,
+        'returns false if checked radio has type in uppercase'
+      );
+    });
+
+    it('evaluates checkedness of the radio itself', () => {
+      const div0 = document.getElementById('div0');
+      div0.innerHTML = '<input type="radio" name="group" checked>';
+      const radio = div0.firstChild;
+      radio.checked = false;
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(ast, radio, {}),
+        true,
+        'returns true if checkedness is false'
+      );
+    });
+
+    it('caches radio button groups until results are cleared', () => {
+      const div0 = document.getElementById('div0');
+      div0.innerHTML = `<input type="radio" name="group">
+        <input type="radio" name="group">`;
+      const [radio1, radio2] = div0.children;
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(ast, radio1, {}),
+        true,
+        'returns true when no radio in the group is checked'
+      );
+      radio2.checked = true;
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(ast, radio1, {}),
+        true,
+        'returns cached result'
+      );
+      pseudoEvaluator.clearResults();
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(ast, radio1, {}),
+        false,
+        'returns false after results are cleared'
+      );
+    });
   });
 
   describe('match :invalid and :valid pseudo-classes', () => {

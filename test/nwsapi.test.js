@@ -154,6 +154,33 @@ describe('nwsapi', () => {
       }
     });
 
+    it('should evaluate indeterminate state on radio button groups', () => {
+      const div1 = document.getElementById('div1');
+      div1.innerHTML = `<input type="radio" id="rad4">
+        <input type="radio" checked>
+        <input type="radio" name="group1" id="rad5">
+        <input type="radio" name="group3" id="rad6">
+        <input type="RADIO" name="group3" checked>`;
+      assert.strictEqual(
+        nw.isIndeterminate(document.getElementById('rad4')),
+        true,
+        'radio without name'
+      );
+      assert.strictEqual(
+        nw.isIndeterminate(document.getElementById('rad5')),
+        true,
+        'radio with checked radio in another form'
+      );
+      assert.strictEqual(
+        nw.isIndeterminate(document.getElementById('rad6')),
+        false,
+        'radio with checked radio with type in uppercase'
+      );
+      const rad2 = document.getElementById('rad2');
+      rad2.checked = false;
+      assert.strictEqual(nw.isIndeterminate(rad2), true, 'checkedness');
+    });
+
     it('should execute callback on node list and return array input', () => {
       const nodes = [
         document.getElementById('li1'),

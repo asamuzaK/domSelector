@@ -6,7 +6,11 @@
 
 /* import */
 import { LRUCache } from 'lru-cache';
-import { isContentEditable, isInDisabledFieldset } from './utility.js';
+import {
+  hasCheckedRadioInGroup,
+  isContentEditable,
+  isInDisabledFieldset
+} from './utility.js';
 
 /* constants */
 import {
@@ -218,41 +222,8 @@ export const isIndeterminate = node => {
   ) {
     return true;
   }
-  if (
-    node.localName === 'input' &&
-    node.type === 'radio' &&
-    !node.hasAttribute('checked')
-  ) {
-    const nodeName = node.name;
-    let parent = node.parentNode;
-    while (parent) {
-      if (parent.localName === 'form' && parent.namespaceURI === NS_HTML) {
-        break;
-      }
-      parent = parent.parentNode;
-    }
-    if (!parent) {
-      parent = node.ownerDocument.documentElement;
-    }
-    const items = parent.getElementsByTagName('input');
-    let checked;
-    for (const item of items) {
-      if (item.getAttribute('type') === 'radio') {
-        if (nodeName) {
-          if (item.getAttribute('name') === nodeName) {
-            checked = !!item.checked;
-          }
-        } else if (!item.hasAttribute('name')) {
-          checked = !!item.checked;
-        }
-        if (checked) {
-          break;
-        }
-      }
-    }
-    if (!checked) {
-      return true;
-    }
+  if (node.localName === 'input' && node.type === 'radio') {
+    return !hasCheckedRadioInGroup(node);
   }
   return false;
 };

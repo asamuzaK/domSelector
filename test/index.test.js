@@ -2722,6 +2722,28 @@ describe('DOMSelector', () => {
       ]);
     });
 
+    it('should match :indeterminate on radio button groups', () => {
+      const div0 = document.getElementById('div0');
+      div0.innerHTML = `<input type="radio" id="radio0">
+        <input type="radio" checked>
+        <input type="radio" name="group" id="radio1">
+        <form><input type="radio" name="group" checked>
+          <input type="radio" name="group"></form>
+        <input type="radio" name="other" id="radio2">
+        <input type="RADIO" name="other" checked>`;
+      const radio0 = document.getElementById('radio0');
+      const radio1 = document.getElementById('radio1');
+      const radio2 = document.getElementById('radio2');
+      const domSelector = new DOMSelector(window);
+      assert.strictEqual(domSelector.matches(':indeterminate', radio0), true);
+      assert.strictEqual(domSelector.matches(':indeterminate', radio1), true);
+      assert.strictEqual(domSelector.matches(':indeterminate', radio2), false);
+      assert.deepEqual(domSelector.querySelectorAll(':indeterminate', div0), [
+        radio0,
+        radio1
+      ]);
+    });
+
     it('should match pseudo-class names case-insensitively', () => {
       const ul1 = document.getElementById('ul1');
       const li1 = document.getElementById('li1');

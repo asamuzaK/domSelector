@@ -21,6 +21,7 @@ import {
   findBestSeed,
   generateException,
   getFormOwner,
+  hasCheckedRadioInGroup,
   isBarredFromConstraintValidation,
   isCustomElement,
   isFocusVisible,
@@ -946,57 +947,10 @@ export class PseudoClassEvaluator {
       return node.indeterminate;
     }
     if (localName === 'input' && node.type === 'radio') {
-      if (node.checked || node.hasAttribute('checked')) {
-        return false;
-      }
-      const nodeName = node.name;
-      let parent = node.parentNode;
-      while (parent) {
-        if (
-          parent.localName === 'form' &&
-          (this.#psIndeterminateCache?.has(parent) ||
-            parent.namespaceURI === NS_HTML)
-        ) {
-          break;
-        }
-        parent = parent.parentNode;
-      }
-      if (!parent) {
-        parent = this.#evaluator.document.documentElement;
-      }
       if (!this.#psIndeterminateCache) {
         this.#psIndeterminateCache = new WeakMap();
       }
-      let parentCache = this.#psIndeterminateCache.get(parent);
-      if (parentCache === undefined) {
-        parentCache = new Map();
-        this.#psIndeterminateCache.set(parent, parentCache);
-      }
-      let checked = parentCache.get(nodeName);
-      if (checked === undefined) {
-        const walker = this.#evaluator.createTreeWalker(parent, {
-          force: true
-        });
-        let refNode = traverseNode(parent, walker);
-        refNode = walker.firstChild();
-        while (refNode) {
-          if (
-            refNode.localName === 'input' &&
-            refNode.getAttribute('type') === 'radio'
-          ) {
-            if (nodeName && refNode.getAttribute('name') === nodeName) {
-              checked = !!refNode.checked;
-            }
-            if (checked) {
-              break;
-            }
-          }
-          refNode = walker.nextNode();
-        }
-        checked = !!checked;
-        parentCache.set(nodeName, checked);
-      }
-      return !checked;
+      return !hasCheckedRadioInGroup(node, this.#psIndeterminateCache);
     }
     return false;
   }
