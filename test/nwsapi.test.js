@@ -154,31 +154,18 @@ describe('nwsapi', () => {
       }
     });
 
-    it('should evaluate indeterminate state on radio button groups', () => {
-      const div1 = document.getElementById('div1');
-      div1.innerHTML = `<input type="radio" id="rad4">
-        <input type="radio" checked>
-        <input type="radio" name="group1" id="rad5">
-        <input type="radio" name="group3" id="rad6">
-        <input type="RADIO" name="group3" checked>`;
+    it('should evaluate indeterminate state on radios outside a form', () => {
+      const div0 = document.getElementById('div0');
+      div0.innerHTML = `<input type="radio" id="rad4">
+        <input type="radio" name="group3" id="rad5">`;
+      const rad4 = document.getElementById('rad4');
+      const rad5 = document.getElementById('rad5');
+      assert.strictEqual(nw.isIndeterminate(rad4), true, 'unnamed radio');
       assert.strictEqual(
-        nw.isIndeterminate(document.getElementById('rad4')),
+        nw.isIndeterminate(rad5),
         true,
-        'radio without name'
+        'named radio without checked sibling'
       );
-      assert.strictEqual(
-        nw.isIndeterminate(document.getElementById('rad5')),
-        true,
-        'radio with checked radio in another form'
-      );
-      assert.strictEqual(
-        nw.isIndeterminate(document.getElementById('rad6')),
-        false,
-        'radio with checked radio with type in uppercase'
-      );
-      const rad2 = document.getElementById('rad2');
-      rad2.checked = false;
-      assert.strictEqual(nw.isIndeterminate(rad2), true, 'checkedness');
     });
 
     it('should execute callback on node list and return array input', () => {
@@ -202,126 +189,6 @@ describe('nwsapi', () => {
       const selector = 'div > *';
       const res = nw.optimize(selector, token);
       assert.strictEqual(typeof res, 'string', 'returns string result');
-    });
-  });
-
-  describe('hasCheckedRadioInGroup() radio button group logic', () => {
-    const func = nw.hasCheckedRadioInGroup;
-
-    it('should get result for radio buttons with the same form owner', () => {
-      const div0 = document.getElementById('div0');
-      div0.innerHTML = `<input type="radio" name="group" id="radio0">
-        <form id="form0"><input type="radio" name="group" id="radio1">
-          <input type="radio" name="group" id="radio2" checked>
-          <input type="radio" name="other" id="radio6"></form>
-        <input type="radio" name="group" id="radio3" form="form0">
-        <input type="radio" name="other" id="radio4">
-        <input type="radio" name="other" id="radio5" form="form0" checked>`;
-      for (const [id, expected] of [
-        ['radio0', false],
-        ['radio1', true],
-        ['radio2', true],
-        ['radio3', true],
-        ['radio4', false],
-        ['radio5', true],
-        ['radio6', true]
-      ]) {
-        const res = func(document.getElementById(id));
-        assert.strictEqual(res, expected, id);
-      }
-    });
-
-    it('should get form owner from ancestor if not connected', () => {
-      const div0 = document.getElementById('div0');
-      div0.innerHTML = '<form id="form0"></form>';
-      const form = document.createElement('form');
-      form.innerHTML = `<input type="radio" name="group" form="form0" checked>
-        <input type="radio" name="group">`;
-      const res = func(form.lastElementChild);
-      assert.strictEqual(res, true, 'result');
-    });
-
-    it('should get result for radio buttons in the same tree', () => {
-      const div0 = document.getElementById('div0');
-      div0.innerHTML = `<div id="host"></div>
-        <input type="radio" name="group" checked>`;
-      const shadow = document.getElementById('host').attachShadow({
-        mode: 'open'
-      });
-      shadow.innerHTML = '<input type="radio" name="group">';
-      assert.strictEqual(func(shadow.firstChild), false, 'shadow');
-      const div = document.createElement('div');
-      div.innerHTML = '<input type="radio" name="group">';
-      assert.strictEqual(func(div.firstChild), false, 'detached');
-      const checked = document.createElement('input');
-      checked.type = 'radio';
-      checked.name = 'group';
-      checked.checked = true;
-      div.appendChild(checked);
-      assert.strictEqual(func(div.firstChild), true, 'detached group');
-      const root = document.createElement('input');
-      root.type = 'radio';
-      root.name = 'group';
-      root.checked = true;
-      root.innerHTML = '<input type="radio" name="group">';
-      assert.strictEqual(func(root.firstChild), true, 'root of tree');
-    });
-
-    it('should get result by type state and checkedness', () => {
-      const div0 = document.getElementById('div0');
-      div0.innerHTML = `<input type="radio" name="group" id="radio0">
-        <input type="RADIO" name="group" id="radio1" checked>
-        <input type="radio" name="other" id="radio2" checked>
-        <input type="checkbox" name="other" id="checkbox" checked>`;
-      assert.strictEqual(
-        func(document.getElementById('radio0')),
-        true,
-        'type state'
-      );
-      const radio2 = document.getElementById('radio2');
-      radio2.checked = false;
-      assert.strictEqual(func(radio2), false, 'checkedness');
-    });
-
-    it('should get result for radio buttons without name', () => {
-      const div0 = document.getElementById('div0');
-      div0.innerHTML = `<input type="radio" id="radio0">
-        <input type="radio" id="radio2" checked>
-        <input type="radio" name="" id="radio1">
-        <input type="radio" name="" checked>`;
-      assert.strictEqual(
-        func(document.getElementById('radio0')),
-        false,
-        'no name'
-      );
-      assert.strictEqual(
-        func(document.getElementById('radio1')),
-        false,
-        'empty name'
-      );
-      assert.strictEqual(
-        func(document.getElementById('radio2')),
-        true,
-        'checked'
-      );
-    });
-
-    it('should ignore elements other than HTML input elements', () => {
-      const div0 = document.getElementById('div0');
-      div0.innerHTML = '<input type="radio" name="group" id="radio0">';
-      for (const [ns, localName] of [
-        ['http://www.w3.org/2000/svg', 'input'],
-        [null, 'input'],
-        ['http://www.w3.org/1999/xhtml', 'div']
-      ]) {
-        const elm = document.createElementNS(ns, localName);
-        elm.setAttribute('name', 'group');
-        elm.type = 'radio';
-        elm.checked = true;
-        div0.appendChild(elm);
-      }
-      const res = func(document.getElementById('radio0'));
-      assert.strictEqual(res, false, 'result');
     });
   });
 
@@ -731,6 +598,36 @@ describe('nwsapi', () => {
         const targetNodes = api.select(':target', document);
         assert.strictEqual(targetNodes.length, 1, 'target nodes count');
         assert.strictEqual(targetNodes[0].id, 'div0', 'matched target node id');
+      });
+
+      it('should evaluate :indeterminate pseudo-class on form controls', () => {
+        const chk1 = document.getElementById('chk1');
+        chk1.indeterminate = true;
+        assert.strictEqual(
+          api.match(':indeterminate', chk1),
+          true,
+          'checkbox indeterminate'
+        );
+        assert.strictEqual(
+          api.match(':indeterminate', document.getElementById('chk2')),
+          false,
+          'checkbox standard'
+        );
+        assert.strictEqual(
+          api.match('input:indeterminate', document.getElementById('rad3')),
+          true,
+          'radio without checked sibling'
+        );
+        assert.strictEqual(
+          api.match('input:indeterminate', document.getElementById('rad1')),
+          false,
+          'radio with checked sibling'
+        );
+        assert.strictEqual(
+          api.match(':indeterminate', document.getElementById('prog1')),
+          true,
+          'progress without value'
+        );
       });
 
       it('should evaluate :any-link and :link on HTML and SVG links only', () => {

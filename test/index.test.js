@@ -12,6 +12,7 @@ import * as cssTree from 'css-tree';
 
 /* test */
 import { DOMSelector } from '../src/index.js';
+import { Nwsapi } from '../src/js/nwsapi.js';
 /* constants */
 import { SYNTAX_ERR } from '../src/js/constant.js';
 
@@ -2728,16 +2729,31 @@ describe('DOMSelector', () => {
         <input type="radio" checked>
         <input type="radio" name="group" id="radio1">
         <form><input type="radio" name="group" checked>
-          <input type="radio" name="group"></form>
+          <input type="radio" name="group" id="radio3"></form>
         <input type="radio" name="other" id="radio2">
         <input type="RADIO" name="other" checked>`;
       const radio0 = document.getElementById('radio0');
       const radio1 = document.getElementById('radio1');
       const radio2 = document.getElementById('radio2');
+      const radio3 = document.getElementById('radio3');
+      const spyMatch = sinon.spy(Nwsapi.prototype, 'match');
+      const spyClosest = sinon.spy(Nwsapi.prototype, 'closest');
       const domSelector = new DOMSelector(window);
-      assert.strictEqual(domSelector.matches(':indeterminate', radio0), true);
-      assert.strictEqual(domSelector.matches(':indeterminate', radio1), true);
-      assert.strictEqual(domSelector.matches(':indeterminate', radio2), false);
+      const matched = [radio0, radio1, radio2, radio3].map(radio =>
+        domSelector.matches(':indeterminate', radio)
+      );
+      const closest = [radio0, radio1, radio2, radio3].map(radio =>
+        domSelector.closest('input:indeterminate', radio)
+      );
+      const checked = domSelector.check(':indeterminate', radio0);
+      const nwsapiCalled = spyMatch.called || spyClosest.called;
+      spyMatch.restore();
+      spyClosest.restore();
+      assert.strictEqual(div0.isConnected, true, 'connected');
+      assert.deepEqual(matched, [true, true, false, false], 'matches');
+      assert.deepEqual(closest, [radio0, radio1, null, null], 'closest');
+      assert.strictEqual(checked.match, true, 'check');
+      assert.strictEqual(nwsapiCalled, false, 'handled by the finder');
       assert.deepEqual(domSelector.querySelectorAll(':indeterminate', div0), [
         radio0,
         radio1

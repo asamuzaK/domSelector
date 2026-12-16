@@ -2,7 +2,6 @@ export type ResolverFactory = (c: Element | Array<Element> | NodeList, f?: ((ele
 export declare const concatCall: (nodes: Array<Element> | NodeList, callback?: ((element: Element) => boolean | void) | undefined) => Array<Element>;
 export declare const isHTML: (node: Element | Document) => boolean;
 export declare const isTarget: (node: Element) => boolean;
-export declare const hasCheckedRadioInGroup: (node: Element) => boolean;
 export declare const isIndeterminate: (node: Element) => boolean;
 export declare const optimize: (selector: string, tokens: Array<string>) => string;
 export declare const matchAssert: (factory: Array<ResolverFactory>, element: Element, callback?: ((element: Element) => boolean | void) | undefined) => boolean;

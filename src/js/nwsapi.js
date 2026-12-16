@@ -6,11 +6,7 @@
 
 /* import */
 import { LRUCache } from 'lru-cache';
-import {
-  getFormOwner,
-  isContentEditable,
-  isInDisabledFieldset
-} from './utility.js';
+import { isContentEditable, isInDisabledFieldset } from './utility.js';
 
 /* constants */
 import {
@@ -20,8 +16,7 @@ import {
   MIME_HTML,
   NS_HTML,
   NS_MATHML,
-  NS_SVG,
-  SHOW_ELEMENT
+  NS_SVG
 } from './constant.js';
 const F_INIT = '"use strict";return function resolver(c,f,x,r)';
 const S_HEAD = 'var e,n,o,j=r.length-1,k=-1';
@@ -208,52 +203,6 @@ export const isTarget = node => {
 };
 
 /**
- * Checks if the radio button group of a radio button has a checked member.
- * @see https://html.spec.whatwg.org/multipage/input.html#radio-button-group
- * @param {Element} node - The input element in the Radio Button state.
- * @returns {boolean} True if a member of the group is checked.
- */
-export const hasCheckedRadioInGroup = node => {
-  if (node.checked) {
-    return true;
-  }
-  const name = node.getAttribute('name');
-  if (!name) {
-    return false;
-  }
-  const owner = getFormOwner(node);
-  const isCheckedMember = item =>
-    item.checked &&
-    item.localName === 'input' &&
-    item.namespaceURI === NS_HTML &&
-    item.type === 'radio' &&
-    item.getAttribute('name') === name &&
-    getFormOwner(item) === owner;
-  // The elements of a connected form include the controls elsewhere that
-  // refer to it through the form attribute.
-  if (owner?.isConnected) {
-    for (const control of owner.elements) {
-      if (isCheckedMember(control)) {
-        return true;
-      }
-    }
-    return false;
-  }
-  const walker = node.ownerDocument.createTreeWalker(
-    owner ?? node.getRootNode(),
-    SHOW_ELEMENT
-  );
-  let refNode = walker.currentNode;
-  while (refNode) {
-    if (isCheckedMember(refNode)) {
-      return true;
-    }
-    refNode = walker.nextNode();
-  }
-  return false;
-};
-
-/**
  * Checks if an input element or progress bar is in an indeterminate state.
  * @param {Element} node - The element to evaluate.
  * @returns {boolean} True if the element's state is indeterminate.
@@ -269,8 +218,41 @@ export const isIndeterminate = node => {
   ) {
     return true;
   }
-  if (node.localName === 'input' && node.type === 'radio') {
-    return !hasCheckedRadioInGroup(node);
+  if (
+    node.localName === 'input' &&
+    node.type === 'radio' &&
+    !node.hasAttribute('checked')
+  ) {
+    const nodeName = node.name;
+    let parent = node.parentNode;
+    while (parent) {
+      if (parent.localName === 'form' && parent.namespaceURI === NS_HTML) {
+        break;
+      }
+      parent = parent.parentNode;
+    }
+    if (!parent) {
+      parent = node.ownerDocument.documentElement;
+    }
+    const items = parent.getElementsByTagName('input');
+    let checked;
+    for (const item of items) {
+      if (item.getAttribute('type') === 'radio') {
+        if (nodeName) {
+          if (item.getAttribute('name') === nodeName) {
+            checked = !!item.checked;
+          }
+        } else if (!item.hasAttribute('name')) {
+          checked = !!item.checked;
+        }
+        if (checked) {
+          break;
+        }
+      }
+    }
+    if (!checked) {
+      return true;
+    }
   }
   return false;
 };
