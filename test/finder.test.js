@@ -1195,6 +1195,15 @@ describe('Finder', () => {
       assert.deepEqual([...res], [node], 'nodes');
     });
 
+    it('should not find shadow root from its host for :host:has()', () => {
+      const host = document.getElementById('div0');
+      host.attachShadow({ mode: 'open' }).innerHTML = '<div id="foobar"></div>';
+      const finder = new Finder(window);
+      finder.setup(':host:has(#foobar)', host);
+      const res = finder.find('all');
+      assert.deepEqual([...res], [], 'nodes');
+    });
+
     it('should return empty array when search hits boundary node', () => {
       const node = document.getElementById('div6');
       const finder = new Finder(window);

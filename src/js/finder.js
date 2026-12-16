@@ -488,8 +488,10 @@ export class Finder extends Evaluator {
       ) {
         shadowRoot = this.node;
       } else if (
+        targetType === TARGET_SELF &&
         filterLeaves.length &&
         this.node.nodeType === ELEMENT_NODE &&
+        this.node.shadowRoot &&
         this.evaluateShadowHost(leaf, this.node.shadowRoot)
       ) {
         shadowRoot = this.node.shadowRoot;
