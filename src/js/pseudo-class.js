@@ -628,21 +628,17 @@ export class PseudoClassEvaluator {
     if (localName === 'option' && node.namespaceURI === NS_HTML) {
       return node.hasAttribute('selected');
     }
-    const attrType = node.getAttribute('type');
+    const { type } = node;
     if (
       localName === 'input' &&
       node.namespaceURI === NS_HTML &&
-      node.hasAttribute('type') &&
-      node.hasAttribute('checked')
+      KEYS_INPUT_CHECK.has(type)
     ) {
-      return KEYS_INPUT_CHECK.has(attrType);
+      return node.hasAttribute('checked');
     }
     if (
-      (localName === 'button' &&
-        !(node.hasAttribute('type') && KEYS_INPUT_RESET.has(attrType))) ||
-      (localName === 'input' &&
-        node.hasAttribute('type') &&
-        KEYS_INPUT_SUBMIT.has(attrType))
+      (localName === 'button' && !KEYS_INPUT_RESET.has(type)) ||
+      (localName === 'input' && KEYS_INPUT_SUBMIT.has(type))
     ) {
       let form = node.parentNode;
       while (form) {
@@ -667,20 +663,14 @@ export class PseudoClassEvaluator {
           refNode = walker.firstChild();
           while (refNode) {
             const nodeName = refNode.localName;
-            const nodeAttrType = refNode.getAttribute('type');
             let m;
             if (nodeName === 'button' && refNode.namespaceURI === NS_HTML) {
-              m = !(
-                refNode.hasAttribute('type') &&
-                KEYS_INPUT_RESET.has(nodeAttrType)
-              );
+              m = !KEYS_INPUT_RESET.has(refNode.type);
             } else if (
               nodeName === 'input' &&
               refNode.namespaceURI === NS_HTML
             ) {
-              m =
-                refNode.hasAttribute('type') &&
-                KEYS_INPUT_SUBMIT.has(nodeAttrType);
+              m = KEYS_INPUT_SUBMIT.has(refNode.type);
             }
             if (m) {
               defaultSubmit = refNode;

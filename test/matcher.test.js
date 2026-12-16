@@ -1164,6 +1164,16 @@ describe('matcher', () => {
       assert.strictEqual(res, false, 'result');
     });
 
+    it('should return true for checked input with type in uppercase', () => {
+      for (const type of ['CHECKBOX', 'Radio']) {
+        const node = document.createElement('input');
+        node.setAttribute('type', type);
+        node.checked = true;
+        const res = func(node);
+        assert.strictEqual(res, true, `result for ${type}`);
+      }
+    });
+
     it('should return false for text input even if checked set', () => {
       const node = document.createElement('input');
       node.setAttribute('type', 'text');
@@ -1360,6 +1370,17 @@ describe('matcher', () => {
       assert.strictEqual(res, false, 'result');
     });
 
+    it('should return true for input type state with placeholder', () => {
+      for (const type of ['TEXT', 'Number', 'foo']) {
+        const node = document.createElement('input');
+        node.setAttribute('type', type);
+        node.setAttribute('placeholder', 'foo');
+        node.value = '';
+        const res = func(node, keys);
+        assert.strictEqual(res, true, `result for ${type}`);
+      }
+    });
+
     it('should return false for button input type with placeholder', () => {
       const node = document.createElement('input');
       node.setAttribute('type', 'button');
@@ -1526,6 +1547,18 @@ describe('matcher', () => {
         assert.strictEqual(func('in-range', node, keys), false, 'result');
         assert.strictEqual(func('out-of-range', node, keys), false, 'result');
       }
+    });
+
+    it('should match input with type in uppercase', () => {
+      const number = document.createElement('input');
+      number.setAttribute('type', 'NUMBER');
+      number.setAttribute('min', '5');
+      number.value = '1';
+      assert.strictEqual(func('out-of-range', number, keys), true, 'result');
+      const range = document.createElement('input');
+      range.setAttribute('type', 'Range');
+      range.value = '50';
+      assert.strictEqual(func('in-range', range, keys), true, 'result');
     });
 
     it('should return true for HTML input element in XML document', () => {
@@ -1801,6 +1834,16 @@ describe('matcher', () => {
       node.setAttribute('required', 'required');
       const res = func('required', node, keys);
       assert.strictEqual(res, true, 'result');
+    });
+
+    it('should return true for required on input type state', () => {
+      for (const type of ['TEXT', 'Checkbox', 'foo']) {
+        const node = document.createElement('input');
+        node.setAttribute('type', type);
+        node.setAttribute('required', '');
+        const res = func('required', node, keys);
+        assert.strictEqual(res, true, `result for ${type}`);
+      }
     });
 
     it('should return false for required input lacking required state', () => {
