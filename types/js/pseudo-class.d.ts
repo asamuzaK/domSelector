@@ -15,6 +15,7 @@ export declare class PseudoClassEvaluator {
     private #matchFocusVisiblePseudoClass;
     private #matchFocusWithinPseudoClass;
     private #matchHoverPseudoClass;
+    private #hasCheckedRadioInGroup;
     private #matchIndeterminatePseudoClass;
     private #matchLocalLinkPseudoClass;
     private #matchTargetPseudoClass;

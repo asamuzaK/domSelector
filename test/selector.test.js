@@ -697,6 +697,7 @@ describe('selector static analysis and validation', () => {
     it('should get false for unsupported pseudo-classes in fast-path', () => {
       assert.strictEqual(func(':enabled'), false, 'result');
       assert.strictEqual(func(':disabled'), false, 'result');
+      assert.strictEqual(func(':indeterminate'), false, 'result');
       assert.strictEqual(func(':hover'), false, 'result');
       assert.strictEqual(func(':focus'), false, 'result');
       assert.strictEqual(func(':root'), false, 'result');
@@ -707,7 +708,6 @@ describe('selector static analysis and validation', () => {
       assert.strictEqual(func(':read-only'), true, 'result');
       assert.strictEqual(func(':read-write'), true, 'result');
       assert.strictEqual(func(':empty'), true, 'result');
-      assert.strictEqual(func(':indeterminate'), true, 'result');
       assert.strictEqual(func(':target'), true, 'result');
       assert.strictEqual(func(':nth-child(even)'), true, 'result');
     });

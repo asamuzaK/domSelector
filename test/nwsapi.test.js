@@ -154,6 +154,20 @@ describe('nwsapi', () => {
       }
     });
 
+    it('should evaluate indeterminate state on radios outside a form', () => {
+      const div0 = document.getElementById('div0');
+      div0.innerHTML = `<input type="radio" id="rad4">
+        <input type="radio" name="group3" id="rad5">`;
+      const rad4 = document.getElementById('rad4');
+      const rad5 = document.getElementById('rad5');
+      assert.strictEqual(nw.isIndeterminate(rad4), true, 'unnamed radio');
+      assert.strictEqual(
+        nw.isIndeterminate(rad5),
+        true,
+        'named radio without checked sibling'
+      );
+    });
+
     it('should execute callback on node list and return array input', () => {
       const nodes = [
         document.getElementById('li1'),
@@ -584,6 +598,36 @@ describe('nwsapi', () => {
         const targetNodes = api.select(':target', document);
         assert.strictEqual(targetNodes.length, 1, 'target nodes count');
         assert.strictEqual(targetNodes[0].id, 'div0', 'matched target node id');
+      });
+
+      it('should evaluate :indeterminate pseudo-class on form controls', () => {
+        const chk1 = document.getElementById('chk1');
+        chk1.indeterminate = true;
+        assert.strictEqual(
+          api.match(':indeterminate', chk1),
+          true,
+          'checkbox indeterminate'
+        );
+        assert.strictEqual(
+          api.match(':indeterminate', document.getElementById('chk2')),
+          false,
+          'checkbox standard'
+        );
+        assert.strictEqual(
+          api.match('input:indeterminate', document.getElementById('rad3')),
+          true,
+          'radio without checked sibling'
+        );
+        assert.strictEqual(
+          api.match('input:indeterminate', document.getElementById('rad1')),
+          false,
+          'radio with checked sibling'
+        );
+        assert.strictEqual(
+          api.match(':indeterminate', document.getElementById('prog1')),
+          true,
+          'progress without value'
+        );
       });
 
       it('should evaluate :any-link and :link on HTML and SVG links only', () => {

@@ -70,7 +70,7 @@ export const LANG_ALPHA_NUM = '[A-Z\\d]{1,8}';
 export const LANG_SKIP_ALPHA_NUM = '[A-Z\\d]{2,8}';
 export const LANG_PART = `(?:-${LANG_ALPHA_NUM})*`;
 export const LANG_PART_SKIP = `(?:-${LANG_SKIP_ALPHA_NUM})*`;
-export const PSEUDO_CLASS = `(?:any-)?link|${CHILD_IDX}|checked|empty|indeterminate|read-(?:only|write)|target`;
+export const PSEUDO_CLASS = `(?:any-)?link|${CHILD_IDX}|checked|empty|read-(?:only|write)|target`;
 export const ANB = `[+-]?(?:${DIGIT}n?|n)|(?:[+-]?${DIGIT})?n\\s*[+-]\\s*${DIGIT}`;
 // combinators
 export const COMBO = '\\s?[\\s>~+]\\s?';
