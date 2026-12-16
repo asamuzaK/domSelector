@@ -373,8 +373,8 @@ describe('local wpt test cases', () => {
         <div class="nested"></div>
       `;
       const node = host.shadowRoot.firstElementChild;
-      const res = node.closest(':host:host');
-      assert.deepEqual(res, host.shadowRoot, 'result');
+      const res = node.matches(':host:host > .nested');
+      assert.strictEqual(res, true, 'result');
     });
   });
 

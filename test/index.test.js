@@ -1210,6 +1210,13 @@ describe('DOMSelector', () => {
       const res = domSelector.matches('*|*', node);
       assert.strictEqual(res, true, 'result');
     });
+
+    it('should not match :host() compound without a shadow root', () => {
+      const node = document.createElement('div');
+      document.body.appendChild(node);
+      const domSelector = new DOMSelector(window);
+      assert.strictEqual(domSelector.matches(':host(div):host', node), false);
+    });
   });
 
   describe('closest', () => {
@@ -1347,6 +1354,38 @@ describe('DOMSelector', () => {
         );
       });
     }
+
+    it('should not return the shadow root from a detached shadow tree', () => {
+      const host = document.createElement('div');
+      const root = host.attachShadow({ mode: 'open' });
+      root.innerHTML = '<div><span></span></div>';
+      const span = root.firstElementChild.firstElementChild;
+      const domSelector = new DOMSelector(window);
+      assert.strictEqual(domSelector.closest(':not(:first-child)', span), null);
+    });
+
+    it('should not return the shadow root for :host selectors', () => {
+      const host = document.createElement('div');
+      host.id = 'host';
+      document.body.appendChild(host);
+      const root = host.attachShadow({ mode: 'open' });
+      root.innerHTML = '<div><span></span></div>';
+      const div = root.firstElementChild;
+      const span = div.firstElementChild;
+      const domSelector = new DOMSelector(window);
+      for (const selector of [
+        ':host',
+        ':host(*)',
+        ':host(#host)',
+        ':host:host',
+        ':host-context(body)',
+        ':is(:host)',
+        ':host:has(span)'
+      ]) {
+        assert.strictEqual(domSelector.closest(selector, span), null, selector);
+      }
+      assert.strictEqual(domSelector.closest(':host > div', span), div);
+    });
 
     it('should throw DOMException for invalid equality selectors', () => {
       const node = document.createElement('div');
@@ -3249,6 +3288,19 @@ describe('DOMSelector', () => {
         res,
         [root.firstElementChild, root.lastElementChild],
         'result'
+      );
+    });
+
+    it('should not return the shadow root of the host', () => {
+      const host = document.createElement('div');
+      document.getElementById('div0').appendChild(host);
+      host.innerHTML = '<span></span>';
+      host.attachShadow({ mode: 'open' }).innerHTML = '<span></span>';
+      const domSelector = new DOMSelector(window);
+      assert.deepEqual(domSelector.querySelectorAll(':host:host', host), []);
+      assert.deepEqual(
+        domSelector.querySelectorAll(':host:has(span)', host),
+        []
       );
     });
 

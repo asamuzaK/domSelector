@@ -534,6 +534,21 @@ describe('Evaluator', () => {
       assert.strictEqual(nodes[0].id, 'div2', 'nearest matching ancestor');
       assert.strictEqual(nodes[1].id, 'div1', 'further matching ancestor');
     });
+
+    it('should not collect the shadow root', () => {
+      const host = document.getElementById('div0');
+      const root = host.attachShadow({ mode: 'open' });
+      root.innerHTML = '<div><span></span></div>';
+      const node = root.firstElementChild.firstElementChild;
+      const evaluator = new Evaluator(window);
+      evaluator.setup(':host', node);
+      const leaves = [
+        { children: null, name: 'host', type: PS_CLASS_SELECTOR }
+      ];
+      const [nodes, filtered] = evaluator.findLineal(leaves, { complex: true });
+      assert.strictEqual(filtered, false, 'filtered should be false');
+      assert.deepEqual(nodes, [], 'nodes array should be empty');
+    });
   });
 
   describe('findSelfOrLinealTarget', () => {

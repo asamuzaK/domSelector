@@ -363,7 +363,7 @@ export class Evaluator {
   }
 
   /**
-   * Finds lineal matching nodes (self and ancestors).
+   * Finds lineal matching nodes (self and ancestor elements).
    * @param {Array<import('css-tree').CssNode>} leaves - The AST leaves.
    * @param {object} [opt] - The strategy options.
    * @param {boolean} [opt.complex] - Indicates if the branch is complex.
@@ -377,7 +377,7 @@ export class Evaluator {
       nodes.push(this.node);
     }
     if (!selfMatched || complex) {
-      let currentNode = this.node.parentNode;
+      let currentNode = this.node.parentElement;
       while (currentNode) {
         if (this.matchLeaves(leaves, currentNode)) {
           nodes.push(currentNode);
@@ -385,7 +385,7 @@ export class Evaluator {
             break;
           }
         }
-        currentNode = currentNode.parentNode;
+        currentNode = currentNode.parentElement;
       }
     }
     const filtered = nodes.length > 0;
