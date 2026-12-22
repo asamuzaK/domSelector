@@ -641,26 +641,21 @@ export class PseudoClassEvaluator {
       (localName === 'button' && !KEYS_INPUT_RESET.has(type)) ||
       (localName === 'input' && KEYS_INPUT_SUBMIT.has(type))
     ) {
-      let form = node.parentNode;
-      while (form) {
-        if (
-          form.localName === 'form' &&
-          (this.#psDefaultCache?.has(form) || form.namespaceURI === NS_HTML)
-        ) {
-          break;
-        }
-        form = form.parentNode;
-      }
+      const form = getFormOwner(node);
       if (form) {
         if (!this.#psDefaultCache) {
           this.#psDefaultCache = new WeakMap();
         }
         let defaultSubmit = this.#psDefaultCache.get(form);
         if (defaultSubmit === undefined) {
-          const walker = this.#evaluator.createTreeWalker(form, {
+          defaultSubmit = null;
+          // A button anywhere in the tree can join the form with the form
+          // attribute, so walk the whole tree when the form has an id.
+          const root = form.id && form.isConnected ? form.getRootNode() : form;
+          const walker = this.#evaluator.createTreeWalker(root, {
             force: true
           });
-          let refNode = traverseNode(form, walker);
+          let refNode = traverseNode(root, walker);
           refNode = walker.firstChild();
           while (refNode) {
             const nodeName = refNode.localName;
@@ -673,7 +668,7 @@ export class PseudoClassEvaluator {
             ) {
               m = KEYS_INPUT_SUBMIT.has(refNode.type);
             }
-            if (m) {
+            if (m && getFormOwner(refNode) === form) {
               defaultSubmit = refNode;
               break;
             }

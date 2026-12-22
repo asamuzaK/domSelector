@@ -1118,6 +1118,37 @@ describe('PseudoClassEvaluator', () => {
       form2.remove();
     });
 
+    it('matches the default button of the form owner', () => {
+      const ast = { name: 'default', type: PS_CLASS_SELECTOR };
+      const div0 = document.getElementById('div0');
+      div0.innerHTML = `<button id="outside" form="form2"></button>
+        <form id="form2">
+          <button id="other" form="form3"></button>
+          <button id="inside"></button>
+        </form>
+        <form id="form3"></form>
+        <form id="form4">
+          <button id="missing" form="nope"></button>
+          <input id="submit4" type="submit">
+        </form>`;
+      const expected = {
+        outside: true,
+        other: true,
+        inside: false,
+        missing: false,
+        submit4: true
+      };
+      for (const [id, value] of Object.entries(expected)) {
+        const node = document.getElementById(id);
+        assert.strictEqual(
+          pseudoEvaluator.matchPseudoClassSelector(ast, node, {}),
+          value,
+          `${id} matches :default`
+        );
+      }
+      div0.innerHTML = '';
+    });
+
     it('evaluates HTML elements in XML document', () => {
       const ast = { name: 'default', type: PS_CLASS_SELECTOR };
       const doc = new window.DOMParser().parseFromString(
