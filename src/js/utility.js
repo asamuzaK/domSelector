@@ -19,7 +19,6 @@ import {
   ID_SELECTOR,
   INPUT_BUTTON,
   INPUT_EDIT,
-  INPUT_LTR,
   INPUT_TEXT,
   MIME_HTML,
   NS_HTML,
@@ -31,8 +30,8 @@ import {
   TYPE_SELECTOR,
   TYPE_TO
 } from './constant.js';
+
 const KEYS_DIR_AUTO = new Set([...INPUT_BUTTON, ...INPUT_TEXT, 'hidden']);
-const KEYS_DIR_LTR = new Set(INPUT_LTR);
 const KEYS_INPUT_BARRED = new Set(['button', 'hidden', 'reset']);
 const KEYS_INPUT_EDIT = new Set(INPUT_EDIT);
 const KEYS_NODE_DIR_EXCLUDE = new Set(['bdi', 'script', 'style', 'textarea']);
@@ -60,6 +59,9 @@ const REG_IS_XML =
 const REG_EXACT_ID_ATTRIBUTE =
   /^\[id="([A-Za-z]\w*(?:-(?:\w*|\u00AB\w+\u00BB))*)"\]$/;
 const REG_SIMPLE_ATTRIBUTE = /^\[([a-z][a-z\d_-]*)\]$/;
+
+/* bidi character types */
+const bidi = bidiFactory();
 
 /**
  * Get type of an object.
@@ -299,36 +301,84 @@ export const isCustomElement = (node, { formAssociated, window } = {}) => {
 };
 
 /**
- * Get slotted text content.
- * @param {Element} node - The Element node (likely a <slot>).
- * @returns {string|null} - The text content.
+ * Get directionality of a text.
+ * @param {string} text - The text.
+ * @returns {string|null} - 'ltr', 'rtl', or null if there is no strong character.
  */
-export const getSlottedTextContent = node => {
-  if (!node?.nodeType) {
-    throw new TypeError(`Unexpected type ${getType(node)}`);
-  }
-  if (typeof node.assignedNodes !== 'function') {
-    return null;
-  }
-  const nodes = node.assignedNodes();
-  if (nodes.length) {
-    let text = '';
-    const l = nodes.length;
-    for (let i = 0; i < l; i++) {
-      const item = nodes[i];
-      text = item.textContent.trim();
-      if (text) {
-        break;
+const getTextDirectionality = text => {
+  for (const char of text) {
+    switch (bidi.getBidiCharTypeName(char)) {
+      case 'L': {
+        return 'ltr';
       }
+      case 'AL':
+      case 'R': {
+        return 'rtl';
+      }
+      default:
     }
-    return text;
   }
-  return node.textContent.trim();
+  return null;
+};
+
+/**
+ * Get directionality from the first strong character in a list of nodes.
+ * @see https://html.spec.whatwg.org/multipage/dom.html#contained-text-auto-directionality
+ * @param {Iterable<Node>} nodes - The nodes, e.g. the child nodes of an element.
+ * @param {(host: Element) => string} getHostDir - Callback for slot elements.
+ * @returns {string|null} - 'ltr', 'rtl', or null if it can not be determined.
+ */
+const getContainedTextDirectionality = (nodes, getHostDir) => {
+  for (const node of nodes) {
+    const { childNodes, dir, localName, nodeType } = node;
+    let res = null;
+    if (nodeType === TEXT_NODE) {
+      res = getTextDirectionality(node.data);
+    } else if (
+      nodeType === ELEMENT_NODE &&
+      !dir &&
+      !KEYS_NODE_DIR_EXCLUDE.has(localName)
+    ) {
+      const host = localName === 'slot' && node.getRootNode().host;
+      res = host
+        ? getHostDir(host)
+        : getContainedTextDirectionality(childNodes, getHostDir);
+    }
+    if (res) {
+      return res;
+    }
+  }
+  return null;
+};
+
+/**
+ * Get auto directionality of an element.
+ * @see https://html.spec.whatwg.org/multipage/dom.html#auto-directionality
+ * @param {Element} node - The Element node.
+ * @param {(host: Element) => string} getHostDir - Callback for slot elements.
+ * @returns {string|null} - 'ltr', 'rtl', or null if it can not be determined.
+ */
+const getAutoDirectionality = (node, getHostDir) => {
+  const { childNodes, localName } = node;
+  if (
+    localName === 'textarea' ||
+    (localName === 'input' && KEYS_DIR_AUTO.has(node.type))
+  ) {
+    return getTextDirectionality(node.value);
+  }
+  let nodes = childNodes;
+  if (localName === 'slot') {
+    const assignedNodes = node.assignedNodes();
+    if (assignedNodes.length) {
+      nodes = assignedNodes;
+    }
+  }
+  return getContainedTextDirectionality(nodes, getHostDir);
 };
 
 /**
  * Get directionality of a node.
- * @see https://html.spec.whatwg.org/multipage/dom.html#the-dir-attribute
+ * @see https://html.spec.whatwg.org/multipage/dom.html#the-directionality
  * @param {Element} node - The Element node.
  * @param {WeakMap<Element, string>} [dirCache] - Cache for directionality.
  * @returns {string|null} - 'ltr' or 'rtl'.
@@ -343,111 +393,22 @@ export const getDirectionality = (node, dirCache = new WeakMap()) => {
   if (dirCache.has(node)) {
     return dirCache.get(node);
   }
-  const { dir: dirAttr, localName, parentNode } = node;
-  const { getEmbeddingLevels } = bidiFactory();
-  let result = 'ltr';
-  if (dirAttr === 'ltr' || dirAttr === 'rtl') {
-    result = dirAttr;
-  } else if (dirAttr === 'auto') {
-    let text = '';
-    switch (localName) {
-      case 'input': {
-        if (!node.type || KEYS_DIR_AUTO.has(node.type)) {
-          text = node.value;
-        } else if (KEYS_DIR_LTR.has(node.type)) {
-          result = 'ltr';
-          text = null; // Flag to skip text evaluation
-        }
-        break;
-      }
-      case 'slot': {
-        text = getSlottedTextContent(node);
-        break;
-      }
-      case 'textarea': {
-        text = node.value;
-        break;
-      }
-      default: {
-        const items = [].slice.call(node.childNodes);
-        for (const item of items) {
-          const {
-            dir: itemDir,
-            localName: itemLocalName,
-            nodeType: itemNodeType,
-            textContent: itemTextContent
-          } = item;
-          if (itemNodeType === TEXT_NODE) {
-            text = itemTextContent.trim();
-          } else if (
-            itemNodeType === ELEMENT_NODE &&
-            !KEYS_NODE_DIR_EXCLUDE.has(itemLocalName) &&
-            (!itemDir || (itemDir !== 'ltr' && itemDir !== 'rtl'))
-          ) {
-            if (itemLocalName === 'slot') {
-              text = getSlottedTextContent(item);
-            } else {
-              text = itemTextContent.trim();
-            }
-          }
-          if (text) {
-            break;
-          }
-        }
-      }
-    }
-    if (text !== null) {
-      if (text) {
-        const {
-          paragraphs: [{ level }]
-        } = getEmbeddingLevels(text);
-        if (level % 2 === 1) {
-          result = 'rtl';
-        }
-      } else if (parentNode) {
-        const { nodeType: parentNodeType } = parentNode;
-        if (parentNodeType === ELEMENT_NODE) {
-          result = getDirectionality(parentNode, dirCache);
-        }
-      }
-    }
-  } else if (localName === 'input' && node.type === 'tel') {
-    result = 'ltr';
-  } else if (localName === 'bdi') {
-    const text = node.textContent.trim();
-    if (text) {
-      const {
-        paragraphs: [{ level }]
-      } = getEmbeddingLevels(text);
-      if (level % 2 === 1) {
-        result = 'rtl';
-      }
-    }
-  } else if (parentNode) {
-    if (localName === 'slot') {
-      const text = getSlottedTextContent(node);
-      if (text) {
-        const {
-          paragraphs: [{ level }]
-        } = getEmbeddingLevels(text);
-        if (level % 2 === 1) {
-          result = 'rtl';
-        } else {
-          result = 'ltr';
-        }
-      } else {
-        const { nodeType: parentNodeType } = parentNode;
-        if (parentNodeType === ELEMENT_NODE) {
-          result = getDirectionality(parentNode, dirCache);
-        }
-      }
-    } else {
-      const { nodeType: parentNodeType } = parentNode;
-      if (parentNodeType === ELEMENT_NODE) {
-        result = getDirectionality(parentNode, dirCache);
-      }
+  const { dir, localName, parentNode } = node;
+  let result;
+  if (dir === 'ltr' || dir === 'rtl') {
+    result = dir;
+  } else if (dir === 'auto' || localName === 'bdi') {
+    result = getAutoDirectionality(node, host =>
+      getDirectionality(host, dirCache)
+    );
+  } else if (localName !== 'input' || node.type !== 'tel') {
+    // For the top nodes of a shadow tree, it is the shadow host that counts.
+    const parent = parentNode?.host ?? parentNode;
+    if (parent) {
+      result = getDirectionality(parent, dirCache);
     }
   }
+  result ??= 'ltr';
   dirCache.set(node, result);
   return result;
 };
