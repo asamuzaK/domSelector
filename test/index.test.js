@@ -798,6 +798,29 @@ describe('DOMSelector', () => {
   });
 
   describe('matches', () => {
+    it('should not keep the result of nested :scope for the next node', () => {
+      const domSelector = new DOMSelector(window);
+      const div0 = document.getElementById('div0');
+      div0.innerHTML = '<ul id="ul1"><li id="li1"><b id="b1"></b></li></ul>';
+      const [ul, li, b] = ['ul1', 'li1', 'b1'].map(id =>
+        document.getElementById(id)
+      );
+      for (const node of [b, li, ul]) {
+        assert.strictEqual(domSelector.matches(':is(:scope)', node), true);
+        assert.strictEqual(domSelector.matches(':not(:scope)', node), false);
+        assert.strictEqual(
+          domSelector.closest('li:is(:scope)', node),
+          node === li ? li : null
+        );
+      }
+      assert.deepEqual(domSelector.querySelectorAll(':is(:scope)', ul), []);
+      assert.deepEqual(domSelector.querySelectorAll(':not(:scope)', ul), [
+        li,
+        b
+      ]);
+      assert.deepEqual(domSelector.querySelectorAll(':not(:scope)', li), [b]);
+    });
+
     for (const [selector, attribute] of [
       ['#null', 'id'],
       ['.null', 'class']

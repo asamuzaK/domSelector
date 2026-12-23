@@ -66,6 +66,7 @@ export class Mapper {
     );
     const {
       hasHasPseudoFunc,
+      hasNestedSelector,
       hasNestingSelector,
       hasNthChildOfSelector,
       hasSiblingCombinator,
@@ -73,13 +74,16 @@ export class Mapper {
       hasUnsupportedPseudoClass
     } = info;
     // Determine invalidation flags.
+    // The result of a nested selector with `:scope` depends on the node that
+    // the query is called on, so it can not be kept for the next call.
     invalidate =
       hasHasPseudoFunc ||
       hasNestingSelector ||
       hasNthChildOfSelector ||
       hasSiblingCombinator ||
       hasStatePseudoClass ||
-      hasUnsupportedPseudoClass;
+      hasUnsupportedPseudoClass ||
+      (hasNestedSelector && /:scope/i.test(selector));
     // Process branches.
     const processed = this.#processor.process(branches, selector);
     ast = processed.ast;

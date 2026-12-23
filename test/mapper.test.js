@@ -154,6 +154,14 @@ describe('Mapper', () => {
       );
     });
 
+    it('should set invalidate flag to true for nested :scope', () => {
+      const mapper = new Mapper(mockContext);
+      assert.strictEqual(mapper.correspond(':not(:scope)').invalidate, true);
+      assert.strictEqual(mapper.correspond('p:is(:SCOPE)').invalidate, true);
+      assert.strictEqual(mapper.correspond(':scope > p').invalidate, false);
+      assert.strictEqual(mapper.correspond(':not(.foo)').invalidate, false);
+    });
+
     it('should keep invalidate flag as false for simple ID selector', () => {
       const mapper = new Mapper(mockContext);
       const selector = '#test';
