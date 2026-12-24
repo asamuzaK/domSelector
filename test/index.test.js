@@ -3637,6 +3637,34 @@ describe('DOMSelector', () => {
       }
     });
 
+    it('should not match the shadow root when looking for an earlier match', () => {
+      const { window: win } = new JSDOM('<div></div>');
+      const host = win.document.querySelector('div');
+      const root = host.attachShadow({ mode: 'open' });
+      root.innerHTML = `
+        <div>
+          <i></i>
+          <p><b></b></p>
+          <u id="u1"></u>
+        </div>
+        <div>
+          <p><u id="u2"></u></p>
+        </div>`;
+      const domSelector = new DOMSelector(win);
+      const items = [
+        [':not(:first-child) > :first-child u', 'u2'],
+        [':is(:not(:first-child)) > :first-child u', 'u2'],
+        [':host > :first-child u', 'u1']
+      ];
+      for (const [selector, id] of items) {
+        assert.strictEqual(
+          domSelector.querySelector(selector, root).id,
+          id,
+          selector
+        );
+      }
+    });
+
     it('should query simple attribute selectors in tree order', () => {
       const root = document.createElement('div');
       root.setAttribute('hidden', '');

@@ -310,9 +310,10 @@ export class DOMTraverser {
    * @param {Element} node - The starting node.
    * @param {Array<import('./processor.js').ProcessedBranch>} branch - The selector branch.
    * @param {number} index - The current branch index.
+   * @param {DocumentFragment|null} [excludedNode] - The shadow root, if no compound may match it.
    * @returns {boolean} True if a valid path exists, otherwise false.
    */
-  matchComplexBranchPrev(node, branch, index) {
+  matchComplexBranchPrev(node, branch, index, excludedNode) {
     if (index < 0) {
       return true;
     }
@@ -324,7 +325,7 @@ export class DOMTraverser {
       if (
         refNode &&
         this.#evaluator.matchLeaves(leaves, refNode) &&
-        this.matchComplexBranchPrev(refNode, branch, index - 1)
+        this.matchComplexBranchPrev(refNode, branch, index - 1, excludedNode)
       ) {
         return true;
       }
@@ -333,7 +334,7 @@ export class DOMTraverser {
       while (refNode) {
         if (
           this.#evaluator.matchLeaves(leaves, refNode) &&
-          this.matchComplexBranchPrev(refNode, branch, index - 1)
+          this.matchComplexBranchPrev(refNode, branch, index - 1, excludedNode)
         ) {
           return true;
         }
@@ -343,17 +344,18 @@ export class DOMTraverser {
       const parentNode = node.parentNode;
       if (
         parentNode &&
+        parentNode !== excludedNode &&
         this.#evaluator.matchLeaves(leaves, parentNode) &&
-        this.matchComplexBranchPrev(parentNode, branch, index - 1)
+        this.matchComplexBranchPrev(parentNode, branch, index - 1, excludedNode)
       ) {
         return true;
       }
     } else {
       let refNode = node.parentNode;
-      while (refNode) {
+      while (refNode && refNode !== excludedNode) {
         if (
           this.#evaluator.matchLeaves(leaves, refNode) &&
-          this.matchComplexBranchPrev(refNode, branch, index - 1)
+          this.matchComplexBranchPrev(refNode, branch, index - 1, excludedNode)
         ) {
           return true;
         }
@@ -419,8 +421,11 @@ export class DOMTraverser {
   findEarlierMatch(matchedNode, entryNode, branch) {
     const lastIndex = branch.length - 1;
     const { leaves } = branch[lastIndex];
-    const { node, root } = this.#evaluator;
+    const { node, root, shadow } = this.#evaluator;
     const scoped = node.nodeType === ELEMENT_NODE;
+    // Only an entry node can be the shadow root, e.g. for :host. Traversing
+    // backward, it would also match :not().
+    const excludedNode = shadow && entryNode !== root ? root : null;
     const walker = this.createTreeWalker(root, {
       force: true,
       whatToShow: SHOW_ELEMENT
@@ -431,7 +436,12 @@ export class DOMTraverser {
       if (
         (!scoped || (refNode !== node && node.contains(refNode))) &&
         this.#evaluator.matchLeaves(leaves, refNode) &&
-        this.matchComplexBranchPrev(refNode, branch, lastIndex - 1)
+        this.matchComplexBranchPrev(
+          refNode,
+          branch,
+          lastIndex - 1,
+          excludedNode
+        )
       ) {
         return refNode;
       }
