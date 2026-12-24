@@ -20,6 +20,7 @@ import {
   TYPE_SELECTOR,
   PS_ELEMENT_SELECTOR,
   SHOW_CONTAINER,
+  SHOW_ELEMENT,
   TARGET_ALL,
   TARGET_FIRST
 } from './constant.js';
@@ -404,6 +405,39 @@ export class DOMTraverser {
       }
     }
     return null;
+  }
+
+  /**
+   * Finds the first match in document order, up to a match found by traversing
+   * forward. If the nodes matching the preceding compounds are nested, the
+   * match found that way is not necessarily the first one.
+   * @param {Element} matchedNode - The match found by traversing forward.
+   * @param {Element} entryNode - The first entry node. All matches follow it.
+   * @param {Array<import('./processor.js').ProcessedBranch>} branch - The selector branch.
+   * @returns {Element} The first match, which may be the matched node itself.
+   */
+  findEarlierMatch(matchedNode, entryNode, branch) {
+    const lastIndex = branch.length - 1;
+    const { leaves } = branch[lastIndex];
+    const { node, root } = this.#evaluator;
+    const scoped = node.nodeType === ELEMENT_NODE;
+    const walker = this.createTreeWalker(root, {
+      force: true,
+      whatToShow: SHOW_ELEMENT
+    });
+    walker.currentNode = entryNode;
+    let refNode = walker.nextNode();
+    while (refNode && refNode !== matchedNode) {
+      if (
+        (!scoped || (refNode !== node && node.contains(refNode))) &&
+        this.#evaluator.matchLeaves(leaves, refNode) &&
+        this.matchComplexBranchPrev(refNode, branch, lastIndex - 1)
+      ) {
+        return refNode;
+      }
+      refNode = walker.nextNode();
+    }
+    return matchedNode;
   }
 
   /**

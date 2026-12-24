@@ -32,6 +32,7 @@ export declare class Evaluator {
     findNodeWalker(leaves: Array<import('css-tree').CssNode>, node: Element, opt: import('./traverser.js').TraversalOptions): Array<Element>;
     processComplexBranchAll(branch: Array<import('./processor.js').ProcessedBranch>, entryNodes: Array<Element>, dir: string): Set<Element>;
     processComplexBranchFirst(branch: Array<import('./processor.js').ProcessedBranch>, entryNodes: Array<Element>, dir: string, targetType: string): Element | null;
+    findEarlierMatch(matchedNode: Element, entryNode: Element, branch: Array<import('./processor.js').ProcessedBranch>): Element;
     yieldCombinatorMatches(twig: import('./processor.js').ProcessedBranch, node: Element, opt: import('../index.js').FindOptions): Generator<any, void, unknown>;
     private #matchSelectorForElement;
 }

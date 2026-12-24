@@ -161,6 +161,10 @@ export class Finder extends Evaluator {
         }
       } else if (targetType === TARGET_ALL) {
         const newNodes = this.processComplexBranchAll(branch, entryNodes, dir);
+        // Matches following nested nodes are not collected in document order.
+        if (dir === DIR_NEXT) {
+          sort = true;
+        }
         if (nodes.size) {
           for (const newNode of newNodes) {
             nodes.add(newNode);
@@ -177,7 +181,11 @@ export class Finder extends Evaluator {
           targetType
         );
         if (matchedNode) {
-          nodes.add(matchedNode);
+          nodes.add(
+            dir === DIR_NEXT
+              ? this.findEarlierMatch(matchedNode, entryNodes[0], branch)
+              : matchedNode
+          );
         }
       }
     }
