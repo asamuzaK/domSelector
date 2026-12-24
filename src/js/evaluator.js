@@ -454,6 +454,18 @@ export class Evaluator {
   }
 
   /**
+   * Finds the first match in document order, up to a match found by traversing
+   * forward.
+   * @param {Element} matchedNode - The match found by traversing forward.
+   * @param {Element} entryNode - The first entry node.
+   * @param {Array<import('./processor.js').ProcessedBranch>} branch - The selector branch.
+   * @returns {Element} The first match.
+   */
+  findEarlierMatch(matchedNode, entryNode, branch) {
+    return this.#domTraverser.findEarlierMatch(matchedNode, entryNode, branch);
+  }
+
+  /**
    * Yields combinator matches (Lazy evaluation, O(1) memory).
    * @param {import('./processor.js').ProcessedBranch} twig - The twig object.
    * @param {Element} node - The Element node.

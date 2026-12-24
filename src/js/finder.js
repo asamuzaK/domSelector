@@ -159,8 +159,18 @@ export class Finder extends Evaluator {
             nodes.add(entryNodes[0]);
           }
         }
-      } else if (targetType === TARGET_ALL) {
+        continue;
+      }
+      // Traversing forward, matches following nested nodes are not found in
+      // document order, unless all combinators are descendant combinators.
+      const unordered =
+        dir === DIR_NEXT &&
+        branch.some(({ combo }) => combo && combo.name !== ' ');
+      if (targetType === TARGET_ALL) {
         const newNodes = this.processComplexBranchAll(branch, entryNodes, dir);
+        if (unordered) {
+          sort = true;
+        }
         if (nodes.size) {
           for (const newNode of newNodes) {
             nodes.add(newNode);
@@ -177,7 +187,11 @@ export class Finder extends Evaluator {
           targetType
         );
         if (matchedNode) {
-          nodes.add(matchedNode);
+          nodes.add(
+            unordered
+              ? this.findEarlierMatch(matchedNode, entryNodes[0], branch)
+              : matchedNode
+          );
         }
       }
     }

@@ -3591,6 +3591,80 @@ describe('DOMSelector', () => {
       }
     });
 
+    describe('nested nodes matching the preceding compounds', () => {
+      const html = `
+        <div class="foo">
+          <section id="s1">
+            <section id="s2">
+              <p id="a"></p>
+            </section>
+            <p id="b"></p>
+          </section>
+        </div>
+        <div class="foo">
+          <section>
+            <p id="c"></p>
+          </section>
+        </div>`;
+      const items = [
+        ['.foo section > p', ['a', 'b', 'c']],
+        ['div section > p', ['a', 'b', 'c']],
+        ['#s1 p', ['a', 'b']],
+        [':is(section) > *', ['s2', 'a', 'b', 'c']],
+        ['[id] > *', ['s2', 'a', 'b']],
+        ['.foo :not(p) > p, i', ['a', 'b', 'c']]
+      ];
+
+      for (const [selector, ids] of items) {
+        it(`should query ${selector} in tree order`, () => {
+          const { document: doc } = new JSDOM(html).window;
+          const domSelector = new DOMSelector(doc.defaultView);
+          const fragment = doc.createDocumentFragment();
+          fragment.append(...doc.body.cloneNode(true).children);
+          for (const node of [doc, fragment]) {
+            assert.deepEqual(
+              domSelector.querySelectorAll(selector, node).map(e => e.id),
+              ids,
+              'all'
+            );
+            assert.strictEqual(
+              domSelector.querySelector(selector, node).id,
+              ids[0],
+              'first'
+            );
+          }
+        });
+      }
+    });
+
+    it('should not match the shadow root when looking for an earlier match', () => {
+      const { window: win } = new JSDOM('<div></div>');
+      const host = win.document.querySelector('div');
+      const root = host.attachShadow({ mode: 'open' });
+      root.innerHTML = `
+        <div>
+          <i></i>
+          <p><b></b></p>
+          <u id="u1"></u>
+        </div>
+        <div>
+          <p><u id="u2"></u></p>
+        </div>`;
+      const domSelector = new DOMSelector(win);
+      const items = [
+        [':not(:first-child) > :first-child u', 'u2'],
+        [':is(:not(:first-child)) > :first-child u', 'u2'],
+        [':host > :first-child u', 'u1']
+      ];
+      for (const [selector, id] of items) {
+        assert.strictEqual(
+          domSelector.querySelector(selector, root).id,
+          id,
+          selector
+        );
+      }
+    });
+
     it('should query simple attribute selectors in tree order', () => {
       const root = document.createElement('div');
       root.setAttribute('hidden', '');

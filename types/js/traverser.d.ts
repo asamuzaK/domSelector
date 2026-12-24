@@ -20,8 +20,9 @@ export declare class DOMTraverser {
     matchComplexBranchNext(node: Element, index: number, currentCombo: import('css-tree').CssNode | null, branch: Array<import('./processor.js').ProcessedBranch>, lastIndex: number, matchedNodes: Set<Element>, dir: string): void;
     processComplexBranchFirst(branch: Array<import('./processor.js').ProcessedBranch>, entryNodes: Array<Element>, dir: string, targetType: string): Element | null;
     processComplexBranchFirstPrev(branch: Array<import('./processor.js').ProcessedBranch>, entryNodes: Array<Element>, targetType: string, lastIndex: number): Element | null;
-    matchComplexBranchPrev(node: Element, branch: Array<import('./processor.js').ProcessedBranch>, index: number): boolean;
+    matchComplexBranchPrev(node: Element, branch: Array<import('./processor.js').ProcessedBranch>, index: number, excludedNode?: DocumentFragment | null): boolean;
     processComplexBranchFirstNext(branch: Array<import('./processor.js').ProcessedBranch>, entryNodes: Array<Element>, targetType: string): Element | null;
+    findEarlierMatch(matchedNode: Element, entryNode: Element, branch: Array<import('./processor.js').ProcessedBranch>): Element;
     matchNodeNext(node: Element, branch: Array<import('./processor.js').ProcessedBranch>, index: number, combo: object): Element | null;
     yieldCombinatorMatches(twig: import('./processor.js').ProcessedBranch, node: Element, opt?: import('../index.js').FindOptions): Generator<any, void, unknown>;
     yieldDescendantMatches(leaves: Array<object>, baseNode: DocumentFragment | Element, opt: import('../index.js').FindOptions): Generator<any, void, unknown>;
