@@ -219,16 +219,11 @@ export class Finder extends Evaluator {
       const pendingItems = new Set();
       const hasScope =
         typeof this.#selector === 'string' && this.#selector.includes(':scope');
-      const scoped = this.#scoped;
+      const scoped = this.node.nodeType === ELEMENT_NODE;
       let i = 0;
       for (const { branch } of astValues) {
         const complex = branch.length > 1;
-        const { dir, twig } = getTraversalStrategy(
-          branch,
-          targetType,
-          hasScope,
-          scoped
-        );
+        const { dir, twig } = getTraversalStrategy(branch, hasScope, scoped);
         const { compound, filtered, nodes, pending } = this.#findEntryNodes(
           twig,
           targetType,
