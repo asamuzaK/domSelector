@@ -5063,6 +5063,44 @@ describe('patched JSDOM', () => {
       container.remove();
     });
 
+    it('should match every parent when :has() is given a duplicate ID', () => {
+      const container = document.createElement('div');
+      container.innerHTML = `
+        <section><p><b id="dup"></b></p></section>
+        <section><p><b id="dup"></b></p></section>
+        <section><p><b id="other"></b></p></section>
+        <section><p><b id="dup"></b></p></section>`;
+      document.body.appendChild(container);
+      const [p1, p2, p3, p4] = container.getElementsByTagName('p');
+      const domSelector = new DOMSelector(window);
+      assert.deepEqual(
+        domSelector.querySelectorAll('p:has(#dup)', document),
+        [p1, p2, p4],
+        ':has(#dup)'
+      );
+      assert.deepEqual(
+        domSelector.querySelectorAll('p:has(> #dup)', document),
+        [p1, p2, p4],
+        ':has(> #dup)'
+      );
+      assert.deepEqual(
+        domSelector.querySelectorAll('p:not(:has(#dup))', document),
+        [p3],
+        ':not(:has(#dup))'
+      );
+      assert.strictEqual(
+        domSelector.closest('p:has(#dup)', p4.firstElementChild),
+        p4,
+        'closest'
+      );
+      assert.strictEqual(
+        domSelector.querySelector('p:has(#dup)', container.children[1]),
+        p2,
+        'querySelector on an element'
+      );
+      container.remove();
+    });
+
     it('should correctly match :has(:is(...)) in separate deep trees', () => {
       const container = document.createElement('div');
       const wrapper1 = document.createElement('div');
