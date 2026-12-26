@@ -573,6 +573,75 @@ describe('nwsapi', () => {
         );
       });
 
+      it('should try every ancestor and sibling for combinators', () => {
+        const body = new window.DOMParser().parseFromString(
+          `<p class="a"></p>
+          <main>
+            <div class="b"></div>
+            <div>
+              <section>
+                <div></div>
+                <p></p>
+                <p></p>
+                <i class="c"></i>
+                <div></div>
+              </section>
+            </div>
+          </main>`,
+          'text/html'
+        ).body;
+        const node = body.querySelector('.c');
+        const items = [
+          ['.a + * > * .c', true],
+          ['.a ~ * > * .c', true],
+          ['body > * > * .c', true],
+          ['body > * > * > * .c', true],
+          ['main:nth-child(2) > * .c', true],
+          ['.b ~ div .c', true],
+          ['.b + div p ~ .c', true],
+          ['.a ~ * > * p ~ .c', true],
+          ['div:first-child + p ~ .c', true],
+          [':is(.a + * > * .c)', true],
+          [':not(.a + * > * .c)', false],
+          ['.b + * > * > * .c', false],
+          ['.a ~ div .c', false],
+          ['div + p ~ .c', true],
+          ['div:last-of-type + p ~ .c', false]
+        ];
+        for (const [selector, expected] of items) {
+          assert.strictEqual(api.match(selector, node), expected, selector);
+          assert.strictEqual(
+            api.select(selector, body).includes(node),
+            expected,
+            `select ${selector}`
+          );
+        }
+      });
+
+      it('should not retry when no other candidate can match', () => {
+        const length = 20;
+        for (const [selector, key] of [
+          ['.a * * * .c', 'parentElement'],
+          ['.a > * * > * * .c', 'parentElement'],
+          ['.a ~ * ~ * ~ .c', 'previousElementSibling']
+        ]) {
+          let count = 0;
+          let node = null;
+          for (let i = 0; i <= length; i++) {
+            const next = node;
+            node = {
+              getAttribute: () => (i === length ? 'c' : null),
+              get [key]() {
+                count++;
+                return next;
+              }
+            };
+          }
+          assert.strictEqual(api.match(selector, node), false, selector);
+          assert.ok(count < length * 3, `${selector}: ${count}`);
+        }
+      });
+
       it('should execute callback when match succeeds on target node', () => {
         const li1 = document.getElementById('li1');
         let called = false;
