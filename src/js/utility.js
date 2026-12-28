@@ -305,7 +305,7 @@ export const isCustomElement = (node, { formAssociated, window } = {}) => {
  * @param {string} text - The text.
  * @returns {string|null} - 'ltr', 'rtl', or null if there is no strong character.
  */
-const getTextDirectionality = text => {
+export const getTextDirectionality = text => {
   for (const char of text) {
     switch (bidi.getBidiCharTypeName(char)) {
       case 'L': {
@@ -328,7 +328,7 @@ const getTextDirectionality = text => {
  * @param {(host: Element) => string} getHostDir - Callback for slot elements.
  * @returns {string|null} - 'ltr', 'rtl', or null if it can not be determined.
  */
-const getContainedTextDirectionality = (nodes, getHostDir) => {
+export const getContainedTextDirectionality = (nodes, getHostDir) => {
   for (const node of nodes) {
     const { childNodes, dir, localName, nodeType } = node;
     let res = null;
@@ -358,7 +358,7 @@ const getContainedTextDirectionality = (nodes, getHostDir) => {
  * @param {(host: Element) => string} getHostDir - Callback for slot elements.
  * @returns {string|null} - 'ltr', 'rtl', or null if it can not be determined.
  */
-const getAutoDirectionality = (node, getHostDir) => {
+export const getAutoDirectionality = (node, getHostDir) => {
   const { childNodes, localName } = node;
   if (
     localName === 'textarea' ||

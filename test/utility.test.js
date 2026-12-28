@@ -648,6 +648,152 @@ describe('utility functions', () => {
     });
   });
 
+  describe('get text directionality', () => {
+    const func = util.getTextDirectionality;
+
+    it('should return null for empty or neutral text', () => {
+      assert.strictEqual(func(''), null, 'empty string');
+      assert.strictEqual(func('123 !@#'), null, 'digits and punctuation');
+    });
+
+    it('should return ltr for first strong LTR character', () => {
+      assert.strictEqual(func('123 abc \u05d0'), 'ltr', 'latin before hebrew');
+    });
+
+    it('should return rtl for first strong R or AL character', () => {
+      assert.strictEqual(func('123 \u05d0 abc'), 'rtl', 'hebrew (R)');
+      assert.strictEqual(func('123 \u0627 abc'), 'rtl', 'arabic (AL)');
+    });
+  });
+
+  describe('get contained text directionality', () => {
+    const func = util.getContainedTextDirectionality;
+
+    it('should return null when no strong character is found', () => {
+      const el = document.createElement('div');
+      el.innerHTML = '123 <span>456</span>';
+      assert.strictEqual(
+        func(el.childNodes, () => 'ltr'),
+        null,
+        'neutral'
+      );
+    });
+
+    it('should skip elements with dir or excluded tags', () => {
+      const el = document.createElement('div');
+      el.innerHTML =
+        '<bdi>\u05d0</bdi><script>\u05d0</script><style>\u05d0</style>' +
+        '<textarea>\u05d0</textarea><span dir="rtl">\u05d0</span> abc';
+      assert.strictEqual(
+        func(el.childNodes, () => 'rtl'),
+        'ltr',
+        'skipped'
+      );
+    });
+
+    it('should recurse into nested elements and ignore comments', () => {
+      const el = document.createElement('div');
+      el.innerHTML = '<!-- \u05d0 --><div><span>123</span><b>\u05d0</b></div>';
+      assert.strictEqual(
+        func(el.childNodes, () => 'ltr'),
+        'rtl',
+        'nested'
+      );
+    });
+
+    it('should call getHostDir for a slot inside a shadow tree', () => {
+      const host = document.createElement('div');
+      const shadow = host.attachShadow({ mode: 'open' });
+      const wrapper = document.createElement('div');
+      const slot = document.createElement('slot');
+      wrapper.appendChild(slot);
+      shadow.appendChild(wrapper);
+      let calledWith = null;
+      const res = func(wrapper.childNodes, h => {
+        calledWith = h;
+        return 'rtl';
+      });
+      assert.strictEqual(res, 'rtl', 'result from getHostDir');
+      assert.strictEqual(calledWith, host, 'called with shadow host');
+    });
+
+    it('should recurse into a slot outside a shadow tree', () => {
+      const el = document.createElement('div');
+      const slot = document.createElement('slot');
+      slot.textContent = '\u05d0';
+      el.appendChild(slot);
+      assert.strictEqual(
+        func(el.childNodes, () => 'ltr'),
+        'rtl',
+        'light slot'
+      );
+    });
+  });
+
+  describe('get auto directionality', () => {
+    const func = util.getAutoDirectionality;
+
+    it('should use value for textarea and auto-directed input types', () => {
+      const textarea = document.createElement('textarea');
+      textarea.value = '\u05d0';
+      assert.strictEqual(
+        func(textarea, () => 'ltr'),
+        'rtl',
+        'textarea'
+      );
+
+      const textInput = document.createElement('input');
+      textInput.type = 'text';
+      textInput.value = 'abc';
+      assert.strictEqual(
+        func(textInput, () => 'rtl'),
+        'ltr',
+        'input text'
+      );
+
+      const numInput = document.createElement('input');
+      numInput.type = 'number';
+      numInput.value = '123';
+      assert.strictEqual(
+        func(numInput, () => 'rtl'),
+        null,
+        'input number'
+      );
+    });
+
+    it('should use assigned nodes for a slot when present', () => {
+      const host = document.createElement('div');
+      const shadow = host.attachShadow({ mode: 'open' });
+      const slot = document.createElement('slot');
+      slot.textContent = 'abc';
+      shadow.appendChild(slot);
+      assert.strictEqual(
+        func(slot, () => 'ltr'),
+        'ltr',
+        'unassigned fallback'
+      );
+
+      const assigned = document.createElement('span');
+      assigned.textContent = '\u05d0';
+      host.appendChild(assigned);
+      assert.strictEqual(
+        func(slot, () => 'ltr'),
+        'rtl',
+        'assigned nodes'
+      );
+    });
+
+    it('should inspect child nodes for regular elements', () => {
+      const el = document.createElement('div');
+      el.innerHTML = '123 <b>\u0627</b>';
+      assert.strictEqual(
+        func(el, () => 'ltr'),
+        'rtl',
+        'element children'
+      );
+    });
+  });
+
   describe('get directionality of node', () => {
     const func = util.getDirectionality;
 
