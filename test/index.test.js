@@ -816,6 +816,31 @@ describe('DOMSelector', () => {
       });
     }
 
+    it('should match combinators in the same way as querySelectorAll()', () => {
+      const { window: win } = new JSDOM(`
+        <p class="a"></p>
+        <main><div><section><i class="b"></i></section></div></main>`);
+      const domSelector = new DOMSelector(win);
+      const node = win.document.querySelector('.b');
+      for (const selector of ['body > * > * .b', '.a + * > * .b']) {
+        assert.deepEqual(
+          domSelector.querySelectorAll(selector, win.document),
+          [node],
+          `querySelectorAll ${selector}`
+        );
+        assert.strictEqual(
+          domSelector.matches(selector, node),
+          true,
+          `matches ${selector}`
+        );
+        assert.strictEqual(
+          domSelector.closest(selector, node),
+          node,
+          `closest ${selector}`
+        );
+      }
+    });
+
     it('should throw DOMException for invalid selector', () => {
       const domSelector = new DOMSelector(window);
       assert.throws(

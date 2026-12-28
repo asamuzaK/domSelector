@@ -676,6 +676,8 @@ export class Nwsapi {
   compileSelector(expression, source, mode) {
     let selector = expression.replace(REX.combinator, '$1');
     const selectorString = mode ? this.#lastSelected : this.#lastMatched;
+    const label = `c_${++this.#uidCounter}`;
+    let level = 0;
     while (selector) {
       const symbol = selector[0];
       switch (symbol) {
@@ -703,8 +705,13 @@ export class Nwsapi {
           ({ source, selector } = this.compileCombinator(
             symbol,
             selector,
-            source
+            source,
+            label,
+            level
           ));
+          if (symbol === '\x09' || symbol === '\x20') {
+            level++;
+          }
           break;
         }
         case ':': {
@@ -725,7 +732,7 @@ export class Nwsapi {
         }
       }
     }
-    return source;
+    return `${label}:${label}_${level}:{${source}}`;
   }
 
   /**
@@ -831,25 +838,32 @@ export class Nwsapi {
 
   /**
    * Compiles relationship structural combinators.
+   * Each loop keeps its own position, so that it goes on from there after the
+   * nested source moved to another element.
+   * When a loop over the ancestors ends, no other candidate can match, since
+   * the loops around it only lead to fewer ancestors. Likewise, when a loop over
+   * the siblings ends, only another ancestor can match.
    * @param {string} symbol - The symbol mapping target connection logic.
    * @param {string} selector - The unparsed selector string sequence.
    * @param {string} source - The compiled source string wrapper.
+   * @param {string} label - The label of the block for the whole selector.
+   * @param {number} level - The number of descendant combinators compiled so far.
    * @returns {{source: string, selector: string}} The new modified sequence object representation.
    */
-  compileCombinator(symbol, selector, source) {
+  compileCombinator(symbol, selector, source, label, level) {
     let match;
     if (symbol === '~') {
       match = selector.match(Nwsapi.#patterns.relative);
-      source = `n=e;while((e=e.previousElementSibling)){${source}}e=n;`;
+      source = `let p=e;while((e=p=p.previousElementSibling)){${source}}break ${label}_${level};`;
     } else if (symbol === '+') {
       match = selector.match(Nwsapi.#patterns.adjacent);
-      source = `n=e;if((e=e.previousElementSibling)){${source}}e=n;`;
+      source = `if((e=e.previousElementSibling)){${source}}`;
     } else if (symbol === '\x09' || symbol === '\x20') {
       match = selector.match(Nwsapi.#patterns.ancestor);
-      source = `n=e;while((e=e.parentElement)){${source}}e=n;`;
+      source = `let p=e;while((e=p=p.parentElement))${label}_${level}:{${source}}break ${label};`;
     } else if (symbol === '>') {
       match = selector.match(Nwsapi.#patterns.children);
-      source = `n=e;if((e=e.parentElement)){${source}}e=n;`;
+      source = `if((e=e.parentElement)){${source}}`;
     }
     return { source, selector: match.pop() };
   }

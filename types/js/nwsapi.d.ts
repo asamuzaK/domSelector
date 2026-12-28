@@ -38,7 +38,7 @@ export declare class Nwsapi {
         source: string;
         selector: string;
     };
-    compileCombinator(symbol: string, selector: string, source: string): {
+    compileCombinator(symbol: string, selector: string, source: string, label: string, level: number): {
         source: string;
         selector: string;
     };
