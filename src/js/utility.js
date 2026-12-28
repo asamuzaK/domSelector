@@ -1232,7 +1232,7 @@ export const getTraversalStrategy = (branch, hasScope, scoped) => {
   }
   if (firstTwig.combo.name === '>' || firstTwig.combo.name === ' ') {
     let hasSiblings = false;
-    for (let i = 1; i < branchLen - 1; i++) {
+    for (let i = 1; i < branchLen - 2; i++) {
       const { combo } = branch[i];
       hasSiblings = combo.name === '+' || combo.name === '~';
       if (hasSiblings) {
