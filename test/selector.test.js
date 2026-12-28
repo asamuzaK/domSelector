@@ -335,6 +335,45 @@ describe('selector static analysis and validation', () => {
     });
   });
 
+  describe('validateGrammar', () => {
+    const func = item => () =>
+      selector.validateGrammar(
+        cssTree.parse(item, { context: 'selectorList' })
+      );
+
+    for (const item of [
+      '.foo, [href]a',
+      '.foo > :hover*',
+      '*div',
+      ':not(> p)',
+      ':NOT(div, + p)',
+      ':has([href]a)',
+      'p:nth-of-type(2 of .foo)',
+      'p:nth-last-of-type(odd of .foo)'
+    ]) {
+      it(`should throw for ${item}`, () => {
+        assert.throws(func(item), { name: 'SyntaxError' });
+      });
+    }
+
+    for (const item of [
+      'a[href]',
+      '.foo a, .foo > a',
+      '*|a',
+      '&a',
+      ':not(div > p)',
+      ':has(> p)',
+      ':nth-child(2 of a)',
+      'p:nth-of-type(2n + 1)',
+      ':is([href]a, a)',
+      ':where(:not(> p), a)'
+    ]) {
+      it(`should not throw for ${item}`, () => {
+        assert.doesNotThrow(func(item));
+      });
+    }
+  });
+
   describe('isInvalidCombinator', () => {
     const func = selector.isInvalidCombinator;
 

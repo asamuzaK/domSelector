@@ -864,6 +864,26 @@ describe('DOMSelector', () => {
       }
     });
 
+    it('should throw for selectors that break the grammar', () => {
+      const domSelector = new DOMSelector(window);
+      const node = document.body;
+      for (const selector of [
+        '[class]body',
+        'body*',
+        ':not(> p)',
+        'body:nth-of-type(1 of .foo)'
+      ]) {
+        for (const func of ['matches', 'closest', 'querySelectorAll']) {
+          assert.throws(
+            () => domSelector[func](selector, node),
+            { name: 'SyntaxError' },
+            `${func} ${selector}`
+          );
+        }
+        assert.strictEqual(domSelector.supports(selector), false, selector);
+      }
+    });
+
     it('should throw DOMException for invalid selector', () => {
       const domSelector = new DOMSelector(window);
       assert.throws(

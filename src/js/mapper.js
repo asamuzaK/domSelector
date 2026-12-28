@@ -4,7 +4,7 @@
 import { LRUCache } from 'lru-cache';
 import { SelectorProcessor } from './processor.js';
 import { parseSelector, walkAST } from './parser.js';
-import { createHasValidator } from './selector.js';
+import { createHasValidator, validateGrammar } from './selector.js';
 
 /* constants */
 import { CACHE_SIZE } from './constant.js';
@@ -59,6 +59,7 @@ export class Mapper {
     }
     // Parse selector and build metadata.
     selectorAST = parseSelector(selector);
+    validateGrammar(selectorAST, ctx.window);
     const { branches, info } = walkAST(
       selectorAST,
       true,

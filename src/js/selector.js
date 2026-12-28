@@ -18,13 +18,15 @@ import {
   LOGIC_COMPLEX,
   LOGIC_COMPOUND,
   N_TH,
+  NEST_SELECTOR,
   PSEUDO_CLASS,
   PS_CLASS_SELECTOR,
   PS_ELEMENT_SELECTOR,
   SELECTOR,
   SYNTAX_ERR,
   TARGET_ALL,
-  TARGET_FIRST
+  TARGET_FIRST,
+  TYPE_SELECTOR
 } from './constant.js';
 
 /* regexp */
@@ -48,6 +50,7 @@ const REG_END_WITH_HAS = new RegExp(`:${HAS_COMPOUND}$`);
 const REG_WO_LOGICAL = new RegExp(`:(?!${PSEUDO_CLASS}|${N_TH})`, 'i');
 const REG_INVALID_SYNTAX =
   /[+~>]\s*[+~>]|^\s*[+~>]|[+~>]\s*$|^\s*,|,\s*,|,\s*$/;
+const REG_MISPLACED_TAG = /[\])][\w*-]|[\w-]\*(?!=)|\*[\w*-]/;
 const REG_UPPERCASE_TAG =
   /(?:^|[\s>+~,])[a-z\d-]*[A-Z][a-zA-Z\d-]*(?=[#.:[\s>+~,]|$)/;
 
@@ -110,6 +113,77 @@ export const createHasValidator = globalObj => node => {
 };
 
 /**
+ * Check for selectors that css-tree parses but the grammar does not allow:
+ * a type selector that is not the first in its compound selector, a relative
+ * selector in :not(), and `of S` in :nth-of-type() and :nth-last-of-type().
+ * @see https://drafts.csswg.org/selectors-4/#grammar
+ * @param {import('css-tree').CssNode} node - The AST node.
+ * @returns {boolean} True if the node breaks the grammar.
+ */
+export const isInvalidNode = node => {
+  if (node.type === SELECTOR) {
+    let prevType = COMBINATOR;
+    for (const child of Array.from(node.children)) {
+      const type = child?.type;
+      if (
+        type === TYPE_SELECTOR &&
+        prevType !== COMBINATOR &&
+        prevType !== NEST_SELECTOR
+      ) {
+        return true;
+      }
+      prevType = type;
+    }
+    return false;
+  }
+  if (node.type !== PS_CLASS_SELECTOR || !node.children) {
+    return false;
+  }
+  const [child] = node.children;
+  switch (node.name.toLowerCase()) {
+    case 'not': {
+      return Array.from(child?.children ?? []).some(
+        ({ children }) => [...children][0]?.type === COMBINATOR
+      );
+    }
+    case 'nth-last-of-type':
+    case 'nth-of-type': {
+      return !!child?.selector;
+    }
+    default: {
+      return false;
+    }
+  }
+};
+
+/**
+ * Validates an AST against the parts of the grammar that css-tree is loose on.
+ * The arguments of :is() and :where() are forgiving, so they are skipped.
+ * @param {import('css-tree').CssNode} ast - The AST to validate.
+ * @param {object} globalObj - The global window object.
+ * @returns {void}
+ */
+export const validateGrammar = (ast, globalObj) => {
+  cssTreeWalk(ast, {
+    enter(node) {
+      if (
+        node.type === PS_CLASS_SELECTOR &&
+        /^(?:is|where)$/i.test(node.name)
+      ) {
+        return this.skip;
+      }
+      if (isInvalidNode(node)) {
+        throw generateException(
+          `Invalid selector ${cssTreeGenerate(node)}`,
+          SYNTAX_ERR,
+          globalObj
+        );
+      }
+    }
+  });
+};
+
+/**
  * Check if a combinator node is invalid (leading, trailing, or consecutive).
  * @param {string} type - The current node type.
  * @param {string|null} prevType - The previous node type.
@@ -132,6 +206,10 @@ export const isSupportedAST = ast => {
     context = { insideHas: false, insideForgiving: false }
   ) => {
     if (!isSupported || !node) {
+      return;
+    }
+    if (!context.insideForgiving && isInvalidNode(node)) {
+      isSupported = false;
       return;
     }
     const nextContext = { ...context };
@@ -247,6 +325,7 @@ export const filterSelector = (selector, target) => {
     selector.includes('/') ||
     selector.includes('&') ||
     REG_EXCLUDE_BASIC.test(selector) ||
+    REG_MISPLACED_TAG.test(selector) ||
     REG_UPPERCASE_TAG.test(selector)
   ) {
     return false;
