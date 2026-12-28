@@ -1230,6 +1230,19 @@ export const getTraversalStrategy = (branch, hasScope, scoped) => {
   } else if (branchLen === 2) {
     return { dir: DIR_PREV, twig: lastTwig };
   }
+  if (firstTwig.combo.name === '>' || firstTwig.combo.name === ' ') {
+    let hasSiblings = false;
+    for (let i = 1; i < branchLen - 1; i++) {
+      const { combo } = branch[i];
+      hasSiblings = combo.name === '+' || combo.name === '~';
+      if (hasSiblings) {
+        break;
+      }
+    }
+    if (!hasSiblings) {
+      return { dir: DIR_PREV, twig: lastTwig };
+    }
+  }
   return { dir: DIR_NEXT, twig: firstTwig };
 };
 
