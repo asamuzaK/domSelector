@@ -195,10 +195,7 @@ export class Finder extends Evaluator {
     if (targetType === TARGET_FIRST || targetType === TARGET_ALL) {
       nodes.delete(this.node);
     }
-    if (
-      (sort || targetType === TARGET_FIRST) &&
-      nodes.size > 1
-    ) {
+    if ((sort || targetType === TARGET_FIRST) && nodes.size > 1) {
       return new Set(sortNodes(nodes));
     }
     return nodes;
