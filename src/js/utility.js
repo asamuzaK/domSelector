@@ -26,7 +26,6 @@ import {
   PS_ELEMENT_SELECTOR,
   SHOW_ELEMENT,
   SYNTAX_ERR,
-  TARGET_FIRST,
   TEXT_NODE,
   TYPE_FROM,
   TYPE_SELECTOR,
@@ -1193,12 +1192,11 @@ export const findBySimpleAttribute = (selector, node) => {
 /**
  * Gets the traversal direction and starting twig.
  * @param {Array<object>} branch - The selector branch.
- * @param {string} targetType - The target type.
  * @param {boolean} hasScope - True if selector includes ':scope'.
- * @param {boolean} scoped - True if traversal is scoped within target node.
+ * @param {boolean} scoped - True if the target node is an element.
  * @returns {object} Object containing dir and twig properties.
  */
-export const getTraversalStrategy = (branch, targetType, hasScope, scoped) => {
+export const getTraversalStrategy = (branch, hasScope, scoped) => {
   const branchLen = branch.length;
   const firstTwig = branch[0];
   if (branchLen === 1) {
@@ -1212,8 +1210,11 @@ export const getTraversalStrategy = (branch, targetType, hasScope, scoped) => {
     leaves: [{ name: lastName, type: lastType }]
   } = lastTwig;
   const lastCombo = branch[branchLen - 2].combo?.name;
+  // An element outside of the target node, or the target node itself, can match
+  // the first compound, so start from the last one within the target node.
   if (
     hasScope ||
+    scoped ||
     lastType === PS_ELEMENT_SELECTOR ||
     lastType === ID_SELECTOR ||
     lastCombo === '+' ||
@@ -1227,8 +1228,6 @@ export const getTraversalStrategy = (branch, targetType, hasScope, scoped) => {
   } else if (lastName === '*' && lastType === TYPE_SELECTOR) {
     return { dir: DIR_NEXT, twig: firstTwig };
   } else if (branchLen === 2) {
-    return { dir: DIR_PREV, twig: lastTwig };
-  } else if (scoped && targetType === TARGET_FIRST) {
     return { dir: DIR_PREV, twig: lastTwig };
   }
   return { dir: DIR_NEXT, twig: firstTwig };

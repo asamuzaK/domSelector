@@ -2359,6 +2359,56 @@ describe('DOMSelector', () => {
   });
 
   describe('querySelectorAll', () => {
+    it('should match ancestors outside of the element', () => {
+      const domSelector = new DOMSelector(window);
+      const ul1 = document.getElementById('ul1');
+      const lis = [...ul1.children];
+      for (const selector of [
+        '#div2 > ul > *',
+        'body ul > li',
+        'div > ul > *',
+        'div ul *',
+        'div:first-child > ul > li',
+        ':is(div) > ul > *',
+        'ul > *'
+      ]) {
+        assert.deepEqual(
+          domSelector.querySelectorAll(selector, ul1),
+          lis,
+          selector
+        );
+        assert.strictEqual(
+          domSelector.querySelector(selector, ul1),
+          lis[0],
+          selector
+        );
+      }
+      assert.deepEqual(domSelector.querySelectorAll('dl > ul > *', ul1), []);
+      assert.strictEqual(domSelector.querySelector('dl > ul > *', ul1), null);
+    });
+
+    it('should match siblings of ancestors outside of the element', () => {
+      const domSelector = new DOMSelector(window);
+      const dl1 = document.getElementById('dl1');
+      assert.deepEqual(
+        domSelector.querySelectorAll('#div2 + div > dl > *', dl1),
+        [...dl1.children]
+      );
+      assert.deepEqual(
+        domSelector.querySelectorAll('#div4 ~ div > dl > *', dl1),
+        []
+      );
+    });
+
+    it('should match the root of a disconnected tree', () => {
+      const domSelector = new DOMSelector(window);
+      const div = document.createElement('div');
+      div.append(document.createElement('p'), document.createElement('p'));
+      const items = [...div.children];
+      assert.deepEqual(domSelector.querySelectorAll('div > *', div), items);
+      assert.strictEqual(domSelector.querySelector('div > *', div), items[0]);
+    });
+
     it('should not match controls barred from constraint validation as valid or invalid', () => {
       const div0 = document.getElementById('div0');
       div0.innerHTML = `<form id="form">

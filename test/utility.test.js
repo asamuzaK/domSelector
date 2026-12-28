@@ -17,7 +17,6 @@ import {
   PS_CLASS_SELECTOR,
   PS_ELEMENT_SELECTOR,
   SHOW_CONTAINER,
-  TARGET_FIRST,
   TYPE_SELECTOR
 } from '../src/js/constant.js';
 
@@ -3293,7 +3292,7 @@ describe('utility functions', () => {
     it('should return DIR_PREV and first twig for single-twig branch', () => {
       const twig = { leaves: [{ name: 'div', type: TYPE_SELECTOR }] };
       const branch = [twig];
-      const res = func(branch, 'all');
+      const res = func(branch);
       assert.strictEqual(res.dir, DIR_PREV, 'direction');
       assert.deepEqual(res.twig, twig, 'twig');
     });
@@ -3302,7 +3301,7 @@ describe('utility functions', () => {
       const firstTwig = { leaves: [{ name: 'div', type: TYPE_SELECTOR }] };
       const lastTwig = { leaves: [{ name: 'span', type: TYPE_SELECTOR }] };
       const branch = [firstTwig, lastTwig];
-      const res = func(branch, 'all', true);
+      const res = func(branch, true);
       assert.strictEqual(res.dir, DIR_PREV, 'direction');
       assert.deepEqual(res.twig, lastTwig, 'twig');
     });
@@ -3313,7 +3312,7 @@ describe('utility functions', () => {
         leaves: [{ name: 'before', type: PS_ELEMENT_SELECTOR }]
       };
       const branch = [firstTwig, lastTwig];
-      const res = func(branch, 'all');
+      const res = func(branch);
       assert.strictEqual(res.dir, DIR_PREV, 'direction');
       assert.deepEqual(res.twig, lastTwig, 'twig');
     });
@@ -3322,7 +3321,7 @@ describe('utility functions', () => {
       const firstTwig = { leaves: [{ name: 'div', type: TYPE_SELECTOR }] };
       const lastTwig = { leaves: [{ name: 'foo', type: ID_SELECTOR }] };
       const branch = [firstTwig, lastTwig];
-      const res = func(branch, 'all');
+      const res = func(branch);
       assert.strictEqual(res.dir, DIR_PREV, 'direction');
       assert.deepEqual(res.twig, lastTwig, 'twig');
     });
@@ -3331,7 +3330,7 @@ describe('utility functions', () => {
       const firstTwig = { leaves: [{ name: 'foo', type: ID_SELECTOR }] };
       const lastTwig = { leaves: [{ name: 'span', type: TYPE_SELECTOR }] };
       const branch = [firstTwig, lastTwig];
-      const res = func(branch, 'all');
+      const res = func(branch);
       assert.strictEqual(res.dir, DIR_NEXT, 'direction');
       assert.deepEqual(res.twig, firstTwig, 'twig');
     });
@@ -3340,7 +3339,7 @@ describe('utility functions', () => {
       const firstTwig = { leaves: [{ name: '*', type: TYPE_SELECTOR }] };
       const lastTwig = { leaves: [{ name: 'span', type: TYPE_SELECTOR }] };
       const branch = [firstTwig, lastTwig];
-      const res = func(branch, 'all');
+      const res = func(branch);
       assert.strictEqual(res.dir, DIR_PREV, 'direction');
       assert.deepEqual(res.twig, lastTwig, 'twig');
     });
@@ -3349,7 +3348,7 @@ describe('utility functions', () => {
       const firstTwig = { leaves: [{ name: 'div', type: TYPE_SELECTOR }] };
       const lastTwig = { leaves: [{ name: '*', type: TYPE_SELECTOR }] };
       const branch = [firstTwig, lastTwig];
-      const res = func(branch, 'all');
+      const res = func(branch);
       assert.strictEqual(res.dir, DIR_NEXT, 'direction');
       assert.deepEqual(res.twig, firstTwig, 'twig');
     });
@@ -3358,12 +3357,12 @@ describe('utility functions', () => {
       const firstTwig = { leaves: [{ name: 'div', type: TYPE_SELECTOR }] };
       const lastTwig = { leaves: [{ name: 'foo', type: CLASS_SELECTOR }] };
       const branch = [firstTwig, lastTwig];
-      const res = func(branch, 'all');
+      const res = func(branch);
       assert.strictEqual(res.dir, DIR_PREV, 'direction');
       assert.deepEqual(res.twig, lastTwig, 'twig');
     });
 
-    it('should return DIR_PREV and last twig for TARGET_FIRST mode', () => {
+    it('should return DIR_PREV and last twig for long branches with scope', () => {
       const firstTwig = { leaves: [{ name: 'div', type: TYPE_SELECTOR }] };
       const midTwig = {
         combo: { name: '>' },
@@ -3371,7 +3370,7 @@ describe('utility functions', () => {
       };
       const lastTwig = { leaves: [{ name: 'foo', type: CLASS_SELECTOR }] };
       const branch = [firstTwig, midTwig, lastTwig];
-      const res = func(branch, TARGET_FIRST, true);
+      const res = func(branch, true);
       assert.strictEqual(res.dir, DIR_PREV, 'direction');
       assert.deepEqual(res.twig, lastTwig, 'twig');
     });
@@ -3384,7 +3383,7 @@ describe('utility functions', () => {
       };
       const lastTwig = { leaves: [{ name: 'foo', type: CLASS_SELECTOR }] };
       const branch = [firstTwig, midTwig, lastTwig];
-      const res = func(branch, 'all');
+      const res = func(branch);
       assert.strictEqual(res.dir, DIR_NEXT, 'direction');
       assert.deepEqual(res.twig, firstTwig, 'twig');
     });
@@ -3400,7 +3399,7 @@ describe('utility functions', () => {
         leaves: [{ name: 'p', type: TYPE_SELECTOR }]
       };
       const branch = [firstTwig, midTwig, lastTwig];
-      const res = func(branch, TARGET_FIRST, true);
+      const res = func(branch, true);
       assert.strictEqual(res.dir, DIR_PREV, 'direction');
       assert.deepEqual(res.twig, lastTwig, 'twig');
     });
@@ -3416,12 +3415,21 @@ describe('utility functions', () => {
         leaves: [{ name: 'foo', type: CLASS_SELECTOR }]
       };
       const branch = [firstTwig, midTwig, lastTwig];
-      const res = func(branch, TARGET_FIRST, true);
+      const res = func(branch, true);
       assert.strictEqual(res.dir, DIR_PREV, 'direction');
       assert.deepEqual(res.twig, lastTwig, 'twig');
     });
 
-    it('should select DIR_PREV with 4th flag and last type selector', () => {
+    it('should return DIR_PREV and last twig when scoped is true', () => {
+      const firstTwig = { leaves: [{ name: 'foo', type: ID_SELECTOR }] };
+      const lastTwig = { leaves: [{ name: '*', type: TYPE_SELECTOR }] };
+      const branch = [firstTwig, lastTwig];
+      const res = func(branch, false, true);
+      assert.strictEqual(res.dir, DIR_PREV, 'direction');
+      assert.deepEqual(res.twig, lastTwig, 'twig');
+    });
+
+    it('should select DIR_PREV when scoped and last type selector', () => {
       const firstTwig = { leaves: [{ name: 'div', type: TYPE_SELECTOR }] };
       const midTwig = {
         combo: { name: '+' },
@@ -3432,12 +3440,12 @@ describe('utility functions', () => {
         leaves: [{ name: 'p', type: TYPE_SELECTOR }]
       };
       const branch = [firstTwig, midTwig, lastTwig];
-      const res = func(branch, TARGET_FIRST, false, true);
+      const res = func(branch, false, true);
       assert.strictEqual(res.dir, DIR_PREV, 'direction');
       assert.deepEqual(res.twig, lastTwig, 'twig');
     });
 
-    it('should select DIR_PREV with 4th flag and descendant combo', () => {
+    it('should select DIR_PREV when scoped and descendant combo', () => {
       const firstTwig = { leaves: [{ name: 'div', type: TYPE_SELECTOR }] };
       const midTwig = {
         combo: { name: '>' },
@@ -3448,12 +3456,12 @@ describe('utility functions', () => {
         leaves: [{ name: 'foo', type: CLASS_SELECTOR }]
       };
       const branch = [firstTwig, midTwig, lastTwig];
-      const res = func(branch, TARGET_FIRST, false, true);
+      const res = func(branch, false, true);
       assert.strictEqual(res.dir, DIR_PREV, 'direction');
       assert.deepEqual(res.twig, lastTwig, 'twig');
     });
 
-    it('should select DIR_PREV with 4th flag and sibling combo', () => {
+    it('should select DIR_PREV when scoped and sibling combo', () => {
       const firstTwig = { leaves: [{ name: 'div', type: TYPE_SELECTOR }] };
       const midTwig = {
         combo: { name: '>' },
@@ -3464,7 +3472,7 @@ describe('utility functions', () => {
         leaves: [{ name: 'foo', type: CLASS_SELECTOR }]
       };
       const branch = [firstTwig, midTwig, lastTwig];
-      const res = func(branch, TARGET_FIRST, false, true);
+      const res = func(branch, false, true);
       assert.strictEqual(res.dir, DIR_PREV, 'direction');
       assert.deepEqual(res.twig, lastTwig, 'twig');
     });
