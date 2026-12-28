@@ -3376,7 +3376,10 @@ describe('utility functions', () => {
     });
 
     it('should default to DIR_NEXT and first twig for long branches', () => {
-      const firstTwig = { leaves: [{ name: 'div', type: TYPE_SELECTOR }] };
+      const firstTwig = {
+        combo: { name: ' ' },
+        leaves: [{ name: 'div', type: TYPE_SELECTOR }]
+      };
       const midTwig = {
         combo: { name: '>' },
         leaves: [{ name: 'span', type: TYPE_SELECTOR }]
@@ -3388,36 +3391,42 @@ describe('utility functions', () => {
       assert.deepEqual(res.twig, firstTwig, 'twig');
     });
 
-    it('should choose DIR_PREV when last leaf is type selector', () => {
-      const firstTwig = { leaves: [{ name: 'div', type: TYPE_SELECTOR }] };
+    it('should choose DIR_PREV when last-2 combo is sibling combinator', () => {
+      const firstTwig = {
+        combo: { name: ' ' },
+        leaves: [{ name: 'div', type: TYPE_SELECTOR }]
+      };
       const midTwig = {
         combo: { name: '+' },
         leaves: [{ name: 'span', type: CLASS_SELECTOR }]
       };
       const lastTwig = {
-        combo: { name: '~' },
+        combo: null,
         leaves: [{ name: 'p', type: TYPE_SELECTOR }]
       };
       const branch = [firstTwig, midTwig, lastTwig];
-      const res = func(branch, true);
+      const res = func(branch);
       assert.strictEqual(res.dir, DIR_PREV, 'direction');
       assert.deepEqual(res.twig, lastTwig, 'twig');
     });
 
-    it('should choose DIR_PREV when combinators are hierarchy-only', () => {
-      const firstTwig = { leaves: [{ name: 'div', type: TYPE_SELECTOR }] };
+    it('should choose DIR_NEXT when combinators are hierarchy-only', () => {
+      const firstTwig = {
+        combo: { name: ' ' },
+        leaves: [{ name: 'div', type: TYPE_SELECTOR }]
+      };
       const midTwig = {
         combo: { name: '>' },
         leaves: [{ name: 'span', type: TYPE_SELECTOR }]
       };
       const lastTwig = {
-        combo: { name: ' ' },
+        combo: null,
         leaves: [{ name: 'foo', type: CLASS_SELECTOR }]
       };
       const branch = [firstTwig, midTwig, lastTwig];
-      const res = func(branch, true);
-      assert.strictEqual(res.dir, DIR_PREV, 'direction');
-      assert.deepEqual(res.twig, lastTwig, 'twig');
+      const res = func(branch);
+      assert.strictEqual(res.dir, DIR_NEXT, 'direction');
+      assert.deepEqual(res.twig, firstTwig, 'twig');
     });
 
     it('should return DIR_PREV and last twig when scoped is true', () => {
@@ -3430,13 +3439,16 @@ describe('utility functions', () => {
     });
 
     it('should select DIR_PREV when scoped and last type selector', () => {
-      const firstTwig = { leaves: [{ name: 'div', type: TYPE_SELECTOR }] };
+      const firstTwig = {
+        combo: { name: ' ' },
+        leaves: [{ name: 'div', type: TYPE_SELECTOR }]
+      };
       const midTwig = {
         combo: { name: '+' },
         leaves: [{ name: 'span', type: CLASS_SELECTOR }]
       };
       const lastTwig = {
-        combo: { name: '~' },
+        combo: null,
         leaves: [{ name: 'p', type: TYPE_SELECTOR }]
       };
       const branch = [firstTwig, midTwig, lastTwig];
@@ -3452,7 +3464,7 @@ describe('utility functions', () => {
         leaves: [{ name: 'span', type: TYPE_SELECTOR }]
       };
       const lastTwig = {
-        combo: { name: ' ' },
+        combo: null,
         leaves: [{ name: 'foo', type: CLASS_SELECTOR }]
       };
       const branch = [firstTwig, midTwig, lastTwig];
