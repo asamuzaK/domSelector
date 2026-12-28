@@ -2605,4 +2605,46 @@ describe('domSelector regression tests', () => {
       ]);
     });
   });
+
+  describe('#404 - https://github.com/asamuzaK/domSelector/pull/404', () => {
+    // Test based on #404
+    const html = `
+    <div class="foo">
+      <section id="s1">
+        <section id="s2">
+          <p id="a"></p>
+        </section>
+        <p id="b"></p>
+      </section>
+    </div>
+    <div class="foo">
+      <section>
+        <p id="c"></p>
+      </section>
+    </div>`;
+    const items = [
+      ['.foo section > p', ['a', 'b', 'c']],
+      ['div section > p', ['a', 'b', 'c']],
+      ['#s1 p', ['a', 'b']],
+      [':is(section) > *', ['s2', 'a', 'b', 'c']],
+      ['[id] > *', ['s2', 'a', 'b']],
+      ['.foo :not(p) > p, i', ['a', 'b', 'c']]
+    ];
+
+    for (const [selector, ids] of items) {
+      it(`should query ${selector} in tree order`, () => {
+        const { document: doc } = new JSDOM(html).window;
+        const domSelector = new DOMSelector(doc.defaultView);
+        const fragment = doc.createDocumentFragment();
+        fragment.append(...doc.body.cloneNode(true).children);
+        for (const node of [doc, fragment]) {
+          assert.deepEqual(
+            domSelector.querySelectorAll(selector, node).map(e => e.id),
+            ids,
+            'all'
+          );
+        }
+      });
+    }
+  });
 });
