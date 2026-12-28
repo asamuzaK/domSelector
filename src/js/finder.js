@@ -128,6 +128,9 @@ export class Finder extends Evaluator {
       if (!branch.length || !find) {
         continue;
       }
+      if (dir === DIR_NEXT && targetType === TARGET_ALL) {
+        sort = true;
+      }
       const entryNodes = collectedNodes[i];
       const lastIndex = branch.length - 1;
       if (lastIndex === 0) {
@@ -150,7 +153,6 @@ export class Finder extends Evaluator {
             for (const node of entryNodes) {
               nodes.add(node);
             }
-            sort = true;
           } else {
             nodes = new Set(entryNodes);
           }
@@ -165,7 +167,6 @@ export class Finder extends Evaluator {
           for (const newNode of newNodes) {
             nodes.add(newNode);
           }
-          sort = true;
         } else {
           nodes = newNodes;
         }
@@ -194,7 +195,10 @@ export class Finder extends Evaluator {
     if (targetType === TARGET_FIRST || targetType === TARGET_ALL) {
       nodes.delete(this.node);
     }
-    if ((sort || targetType === TARGET_FIRST) && nodes.size > 1) {
+    if (
+      (sort || targetType === TARGET_FIRST) &&
+      nodes.size > 1
+    ) {
       return new Set(sortNodes(nodes));
     }
     return nodes;
