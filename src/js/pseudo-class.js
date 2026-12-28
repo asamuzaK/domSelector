@@ -1431,7 +1431,13 @@ export class PseudoClassEvaluator {
         node.nodeType !== DOCUMENT_FRAGMENT_NODE &&
         !allowlist.set.has(node)
       ) {
-        continue;
+        // The allowlist starts with the first element carrying the id only.
+        if (allowlist.idSeed) {
+          this.#addDuplicateIdsToAllowlist(allowlist);
+        }
+        if (!allowlist.set.has(node)) {
+          continue;
+        }
       }
       bool = this.#matchHasPseudoFunc(leaves, node, opt);
       if (bool) {
@@ -1493,9 +1499,14 @@ export class PseudoClassEvaluator {
     if (len === 0 || len > HEX * HEX) {
       return null;
     }
-    const filterResult = { seeded: true, set: new WeakSet() };
-    const list = filterResult.set;
     const visitedAncestors = new Set();
+    const filterResult = {
+      idSeed: isSingleNode ? seedElements : null,
+      seeded: true,
+      set: new WeakSet(),
+      visitedAncestors
+    };
+    const list = filterResult.set;
     if (this.#evaluator.node) {
       list.add(this.#evaluator.node);
     }
@@ -1506,6 +1517,32 @@ export class PseudoClassEvaluator {
       }
     }
     return filterResult;
+  }
+
+  /**
+   * Adds the other elements sharing the id of the seed to the Allowlist.
+   * getElementById() answers with the first one in tree order, so only the
+   * elements following it are visited.
+   * @private
+   * @param {object} allowlist - The Allowlist seeded with an id.
+   * @returns {void}
+   */
+  #addDuplicateIdsToAllowlist(allowlist) {
+    const { idSeed, set, visitedAncestors } = allowlist;
+    allowlist.idSeed = null;
+    const { root } = this.#evaluator;
+    const walker = this.#evaluator.document.createTreeWalker(
+      root,
+      SHOW_ELEMENT
+    );
+    walker.currentNode = idSeed;
+    let refNode = walker.nextNode();
+    while (refNode) {
+      if (refNode.id === idSeed.id) {
+        populateHasAllowlist(refNode, set, visitedAncestors);
+      }
+      refNode = walker.nextNode();
+    }
   }
 
   /**

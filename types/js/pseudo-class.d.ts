@@ -29,6 +29,7 @@ export declare class PseudoClassEvaluator {
     private #matchLogicalPseudoFunc;
     private #evaluateHasPseudo;
     private #buildHasAllowlist;
+    private #addDuplicateIdsToAllowlist;
     private #acquireSet;
     private #matchHasPseudoFunc;
     private #hasCombinatorMatch;
