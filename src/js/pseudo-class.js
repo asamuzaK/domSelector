@@ -2,9 +2,9 @@
  * pseudo-class.js
  */
 
+/* import */
 import {
   matchCheckedPseudoClass,
-  matchLanguagePseudoClass,
   matchLinkPseudoClass,
   matchOpenPseudoClass,
   matchPlaceholderShownPseudoClass,
@@ -30,12 +30,15 @@ import {
   populateHasAllowlist,
   traverseNode
 } from './utility.js';
+
+/* constants */
 import {
   CLASS_SELECTOR,
   COMBINATOR,
   DIR_NEXT,
   DIR_PREV,
   DOCUMENT_FRAGMENT_NODE,
+  DOCUMENT_NODE,
   ELEMENT_NODE,
   FORM_PARTS,
   HEX,
@@ -45,11 +48,15 @@ import {
   INPUT_EDIT,
   INPUT_TEXT,
   KEYS_LOGICAL,
+  LANG_ALPHA_NUM,
+  LANG_PART,
+  LANG_PART_SKIP,
   NOT_SUPPORTED_ERR,
   NS_HTML,
   PS_CLASS_SELECTOR,
   SHOW_ALL,
   SHOW_ELEMENT,
+  STRING,
   SYNTAX_ERR,
   TEXT_NODE,
   TYPE_SELECTOR
@@ -73,6 +80,16 @@ const KEYS_PS_NTH_OF_TYPE = new Set([
   'last-of-type',
   'only-of-type'
 ]);
+
+/* regexp */
+const REG_LANG_VALID = new RegExp(
+  `^(?:\\*-)?${LANG_ALPHA_NUM}${LANG_PART}$`,
+  'i'
+);
+const REG_IS_XHTML = /^(?:application\/xhtml\+x|text\/ht)ml$/;
+const REG_IS_XML =
+  /^(?:application\/(?:[\w\-.]+\+)?|image\/[\w\-.]+\+|text\/)xml$/;
+const XML_NS = 'http://www.w3.org/XML/1998/namespace';
 
 /**
  * PseudoClassEvaluator
@@ -518,17 +535,12 @@ export class PseudoClassEvaluator {
           );
           return false;
         }
-        if (!this.#psLangCache) {
-          this.#psLangCache = new WeakMap();
-        }
-        let bool;
         for (const astChild of astChildren) {
-          bool = matchLanguagePseudoClass(astChild, node, this.#psLangCache);
-          if (bool) {
-            break;
+          if (this.#matchLanguagePseudoClass(astChild, node)) {
+            return true;
           }
         }
-        return !!bool;
+        return false;
       }
       case 'state': {
         if (isCustomElement(node, { window: this.#evaluator.window })) {
@@ -635,7 +647,9 @@ export class PseudoClassEvaluator {
     if (dir === 'ltr' || dir === 'rtl') {
       result = dir;
     } else if (dir === 'auto' || localName === 'bdi') {
-      result = getAutoDirectionality(node, host => this.#getDirectionality(host));
+      result = getAutoDirectionality(node, host =>
+        this.#getDirectionality(host)
+      );
     } else if (localName !== 'input' || node.type !== 'tel') {
       // For the top nodes of a shadow tree, it is the shadow host that counts.
       const parent = parentNode?.host ?? parentNode;
@@ -645,6 +659,134 @@ export class PseudoClassEvaluator {
     }
     result ??= 'ltr';
     this.#psDirCache.set(node, result);
+    return result;
+  }
+
+  /**
+   * Matches the :lang() pseudo-class against an element's language attribute.
+   * @private
+   * @param {import('css-tree').CssNode} ast - The AST object for the pseudo-class child.
+   * @param {Element} node - The element node to match against.
+   * @returns {boolean} True if matches, otherwise false.
+   */
+  #matchLanguagePseudoClass(ast, node) {
+    const elementLang = this.#getLanguageAttribute(node);
+    if (elementLang === null) {
+      return false;
+    }
+    let meta = this.#astCache.get(ast);
+    if (meta === undefined) {
+      meta = {};
+      this.#astCache.set(ast, meta);
+    }
+    if (meta.langRegex !== undefined) {
+      if (meta.langPattern === '*') {
+        return elementLang !== '';
+      }
+      if (meta.langRegex === null) {
+        return false;
+      }
+      return meta.langRegex.test(elementLang);
+    }
+    const { name, type, value } = ast;
+    const langPattern =
+      type === STRING && value !== undefined ? value : unescapeSelector(name);
+    meta.langPattern = langPattern;
+    if (typeof langPattern !== 'string') {
+      meta.langRegex = null;
+      return false;
+    }
+    if (langPattern === '*') {
+      meta.langRegex = null;
+      return elementLang !== '';
+    }
+    if (!REG_LANG_VALID.test(langPattern)) {
+      meta.langRegex = null;
+      return false;
+    }
+    const parts = langPattern.split('-');
+    const regexStr = parts
+      .map((part, index) => {
+        const core = part === '*' ? LANG_ALPHA_NUM : part;
+        const skip = index === parts.length - 1 ? LANG_PART : LANG_PART_SKIP;
+        return (index === 0 ? core : `-${core}`) + skip;
+      })
+      .join('');
+    const matcherRegex = new RegExp(`^${regexStr}$`, 'i');
+    meta.langRegex = matcherRegex;
+    return matcherRegex.test(elementLang);
+  }
+
+  /**
+   * Gets language attribute of a node with instance caching.
+   * @private
+   * @param {Element} node - The Element node.
+   * @returns {string|null} Language attribute value.
+   */
+  #getLanguageAttribute(node) {
+    if (!this.#psLangCache) {
+      this.#psLangCache = new WeakMap();
+    }
+    if (this.#psLangCache.has(node)) {
+      return this.#psLangCache.get(node);
+    }
+    const { contentType } = node.ownerDocument;
+    const isHtml = REG_IS_XHTML.test(contentType);
+    const isXml = REG_IS_XML.test(contentType);
+    let isShadow = false;
+    let result;
+    const visited = [];
+    let current = node;
+    while (current) {
+      if (current.nodeType === ELEMENT_NODE && this.#psLangCache.has(current)) {
+        result = this.#psLangCache.get(current);
+        break;
+      }
+      if (current.nodeType === ELEMENT_NODE) {
+        visited.push(current);
+      }
+      switch (current.nodeType) {
+        case ELEMENT_NODE: {
+          if (isHtml && current.hasAttribute('lang')) {
+            result = current.getAttribute('lang');
+          } else if (isXml) {
+            if (current.hasAttributeNS(XML_NS, 'lang')) {
+              result = current.getAttributeNS(XML_NS, 'lang');
+            } else if (current.hasAttribute('xml:lang')) {
+              result = current.getAttribute('xml:lang');
+            }
+          }
+          break;
+        }
+        case DOCUMENT_FRAGMENT_NODE: {
+          if (current.host) {
+            isShadow = true;
+          }
+          break;
+        }
+        case DOCUMENT_NODE:
+        default: {
+          result = null;
+        }
+      }
+      if (result !== undefined) {
+        break;
+      }
+      if (isShadow) {
+        current = current.host;
+        isShadow = false;
+      } else if (current.parentNode) {
+        current = current.parentNode;
+      } else {
+        break;
+      }
+    }
+    if (result === undefined) {
+      result = null;
+    }
+    for (const visitedNode of visited) {
+      this.#psLangCache.set(visitedNode, result);
+    }
     return result;
   }
 

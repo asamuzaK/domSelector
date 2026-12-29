@@ -6,7 +6,6 @@
 import { generateCSS, parseAstName, unescapeSelector } from './parser.js';
 import {
   generateException,
-  getLanguageAttribute,
   getType,
   isBarredFromConstraintValidation,
   isContentEditable,
@@ -19,9 +18,6 @@ import {
 import {
   ATTR_VALUE_I,
   INPUT_EDIT,
-  LANG_ALPHA_NUM,
-  LANG_PART,
-  LANG_PART_SKIP,
   NOT_SUPPORTED_ERR,
   NS_HTML,
   NS_MATHML,
@@ -34,10 +30,6 @@ const KEYS_ATTR_VALUE_I = new Set(ATTR_VALUE_I);
 const KEYS_INPUT_EDIT = new Set(INPUT_EDIT);
 
 /* regexp */
-const REG_LANG_VALID = new RegExp(
-  `^(?:\\*-)?${LANG_ALPHA_NUM}${LANG_PART}$`,
-  'i'
-);
 const REG_ATTR_EQUALITY = /^[a-z][a-z\d_-]*$/;
 
 /* cache */
@@ -116,62 +108,6 @@ export const matchPseudoElementSelector = (
       }
     }
   }
-};
-
-/**
- * Matches the :lang() pseudo-class against an element's language attribute.
- * @param {import('css-tree').CssNode} ast - The AST object for the pseudo-class child.
- * @param {Element} node - The element node to match against.
- * @param {WeakMap} langCache - Cache for language attributes.
- * @throws {TypeError} If the AST does not contain a valid language value.
- * @returns {boolean} - True if matches, otherwise false.
- */
-export const matchLanguagePseudoClass = (ast, node, langCache) => {
-  const elementLang = getLanguageAttribute(node, langCache);
-  if (elementLang === null) {
-    return false;
-  }
-  let meta = astMetaCache.get(ast);
-  if (meta === undefined) {
-    meta = {};
-    astMetaCache.set(ast, meta);
-  }
-  if (meta.langRegex !== undefined) {
-    if (meta.langPattern === '*') {
-      return elementLang !== '';
-    }
-    if (meta.langRegex === null) {
-      return false;
-    }
-    return meta.langRegex.test(elementLang);
-  }
-  const { name, type, value } = ast;
-  const langPattern =
-    type === STRING && value !== undefined ? value : unescapeSelector(name);
-  meta.langPattern = langPattern;
-  if (typeof langPattern !== 'string') {
-    meta.langRegex = null;
-    return false;
-  }
-  if (langPattern === '*') {
-    meta.langRegex = null;
-    return elementLang !== '';
-  }
-  if (!REG_LANG_VALID.test(langPattern)) {
-    meta.langRegex = null;
-    return false;
-  }
-  const parts = langPattern.split('-');
-  const regexStr = parts
-    .map((part, index) => {
-      const core = part === '*' ? LANG_ALPHA_NUM : part;
-      const skip = index === parts.length - 1 ? LANG_PART : LANG_PART_SKIP;
-      return (index === 0 ? core : `-${core}`) + skip;
-    })
-    .join('');
-  const matcherRegex = new RegExp(`^${regexStr}$`, 'i');
-  meta.langRegex = matcherRegex;
-  return matcherRegex.test(elementLang);
 };
 
 /**

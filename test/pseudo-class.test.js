@@ -22,11 +22,15 @@ import {
   NTH,
   PS_CLASS_SELECTOR,
   SELECTOR,
+  STRING,
   SYNTAX_ERR,
   TYPE_SELECTOR
 } from '../src/js/constant.js';
 const AN_PLUS_B = 'AnPlusB';
 const SELECTOR_LIST = 'SelectorList';
+
+const XML_NS = 'http://www.w3.org/XML/1998/namespace';
+const setXmlLang = (el, value) => el.setAttributeNS(XML_NS, 'xml:lang', value);
 
 describe('PseudoClassEvaluator', () => {
   const domStr = `<!doctype html>
@@ -6219,15 +6223,6 @@ describe('PseudoClassEvaluator', () => {
       }
     };
 
-    const evalDir = (node, dirCache) => {
-      const ast = {
-        name: 'dir',
-        type: PS_CLASS_SELECTOR,
-        children: [{ name: 'ltr', type: IDENT }]
-      };
-      return pseudoEvaluator.matchPseudoClassSelector(ast, node, { dirCache });
-    };
-
     const evalExpectedDir = (node, expected, dirCache) => {
       const ast = {
         name: 'dir',
@@ -6353,7 +6348,9 @@ describe('PseudoClassEvaluator', () => {
         <${tag} id="baz"><span id="qux" slot="bar">Qux</span></${tag}>
       `;
       defineDirElement(tag, tplId);
-      const node = document.getElementById('baz').shadowRoot.getElementById('foo');
+      const node = document
+        .getElementById('baz')
+        .shadowRoot.getElementById('foo');
       assert.strictEqual(evalExpectedDir(node, 'ltr', dirCache), true);
     });
 
@@ -6369,7 +6366,9 @@ describe('PseudoClassEvaluator', () => {
         <${tag} id="baz"><span id="qux" slot="bar">Qux</span></${tag}>
       `;
       defineDirElement(tag, tplId);
-      const node = document.getElementById('baz').shadowRoot.getElementById('foobar');
+      const node = document
+        .getElementById('baz')
+        .shadowRoot.getElementById('foobar');
       assert.strictEqual(evalExpectedDir(node, 'ltr', dirCache), true);
     });
 
@@ -6387,7 +6386,9 @@ describe('PseudoClassEvaluator', () => {
         <${tag} id="baz"><span id="qux" slot="bar">Qux</span></${tag}>
       `;
       defineDirElement(tag, tplId);
-      const node = document.getElementById('baz').shadowRoot.getElementById('foobar');
+      const node = document
+        .getElementById('baz')
+        .shadowRoot.getElementById('foobar');
       assert.strictEqual(evalExpectedDir(node, 'ltr', dirCache), true);
     });
 
@@ -6402,7 +6403,9 @@ describe('PseudoClassEvaluator', () => {
         <${tag} id="baz"><span id="qux" slot="bar">${rtlChar}</span></${tag}>
       `;
       defineDirElement(tag, tplId);
-      const node = document.getElementById('baz').shadowRoot.getElementById('foo');
+      const node = document
+        .getElementById('baz')
+        .shadowRoot.getElementById('foo');
       assert.strictEqual(evalExpectedDir(node, 'rtl', dirCache), true);
     });
 
@@ -6416,7 +6419,9 @@ describe('PseudoClassEvaluator', () => {
         <${tag} id="baz"><span id="qux" slot="quux">Qux</span></${tag}>
       `;
       defineDirElement(tag, tplId);
-      const node = document.getElementById('baz').shadowRoot.getElementById('foo');
+      const node = document
+        .getElementById('baz')
+        .shadowRoot.getElementById('foo');
       assert.strictEqual(evalExpectedDir(node, 'ltr', dirCache), true);
     });
 
@@ -6489,7 +6494,9 @@ describe('PseudoClassEvaluator', () => {
         <${tag} id="baz"><span id="qux" slot="bar">Qux</span></${tag}>
       `;
       defineDirElement(tag, tplId);
-      const node = document.getElementById('baz').shadowRoot.getElementById('foo');
+      const node = document
+        .getElementById('baz')
+        .shadowRoot.getElementById('foo');
       assert.strictEqual(evalExpectedDir(node, 'ltr', dirCache), true);
     });
 
@@ -6504,7 +6511,9 @@ describe('PseudoClassEvaluator', () => {
         <${tag} id="baz"><span id="qux" slot="bar">${rtlChar}</span></${tag}>
       `;
       defineDirElement(tag, tplId);
-      const node = document.getElementById('baz').shadowRoot.getElementById('foo');
+      const node = document
+        .getElementById('baz')
+        .shadowRoot.getElementById('foo');
       assert.strictEqual(evalExpectedDir(node, 'ltr', dirCache), true);
     });
 
@@ -6518,7 +6527,9 @@ describe('PseudoClassEvaluator', () => {
         <${tag} id="baz"><span id="qux" slot="quux">Qux</span></${tag}>
       `;
       defineDirElement(tag, tplId);
-      const node = document.getElementById('baz').shadowRoot.getElementById('foo');
+      const node = document
+        .getElementById('baz')
+        .shadowRoot.getElementById('foo');
       assert.strictEqual(evalExpectedDir(node, 'ltr', dirCache), true);
     });
 
@@ -6541,6 +6552,466 @@ describe('PseudoClassEvaluator', () => {
       const node = document.createElement('div');
       node.textContent = '\u05EA';
       assert.strictEqual(evalExpectedDir(node, 'ltr', dirCache), true);
+    });
+  });
+
+  // constant.js の import に STRING を追加:
+  // import { ..., PS_CLASS_SELECTOR, SELECTOR, STRING, SYNTAX_ERR, TYPE_SELECTOR } from '../src/js/constant.js';
+
+  describe('#matchLanguagePseudoClass', () => {
+    const evalLang = (ast, node, doc = document) => {
+      const prevDoc = mockEvaluator.document;
+      mockEvaluator.document = doc;
+      try {
+        return pseudoEvaluator.matchPseudoClassSelector(
+          {
+            name: 'lang',
+            type: PS_CLASS_SELECTOR,
+            children: [ast]
+          },
+          node,
+          {}
+        );
+      } finally {
+        mockEvaluator.document = prevDoc;
+      }
+    };
+
+    afterEach(() => {
+      const div0 = document.getElementById('div0');
+      if (div0) {
+        div0.innerHTML = '';
+      }
+      pseudoEvaluator.clearResults();
+    });
+
+    it('should return false when language pattern name is empty', () => {
+      const ast = { name: '', type: IDENT };
+      const node = document.createElement('div');
+      node.setAttribute('lang', '');
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalLang(ast, node), false);
+      assert.strictEqual(evalLang(ast, node), false);
+    });
+
+    it('should return false when language string value is empty', () => {
+      const ast = { type: STRING, value: '' };
+      const node = document.createElement('div');
+      node.setAttribute('lang', '');
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalLang(ast, node), false);
+      assert.strictEqual(evalLang(ast, node), false);
+    });
+
+    it('should return false when language pattern value is null', () => {
+      const ast = { type: STRING, value: null };
+      const node = document.createElement('div');
+      node.setAttribute('lang', 'en');
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalLang(ast, node), false);
+      assert.strictEqual(evalLang(ast, node), false);
+    });
+
+    it('should match wildcard language selector on node.lang', () => {
+      const ast = { name: '*', type: IDENT };
+      const node = document.createElement('div');
+      node.lang = 'en';
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalLang(ast, node), true);
+      assert.strictEqual(evalLang(ast, node), true);
+    });
+
+    it('should match wildcard string language selector on node.lang', () => {
+      const ast = { type: STRING, value: '*' };
+      const node = document.createElement('div');
+      node.lang = 'en';
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalLang(ast, node), true);
+      assert.strictEqual(evalLang(ast, node), true);
+    });
+
+    it('should match wildcard language selector on lang attribute', () => {
+      const ast = { name: '*', type: IDENT };
+      const node = document.createElement('div');
+      node.setAttribute('lang', 'en');
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalLang(ast, node), true);
+    });
+
+    it('should match wildcard language selector on inherited lang', () => {
+      const ast = { name: '*', type: IDENT };
+      const node = document.createElement('div');
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalLang(ast, node), true);
+    });
+
+    it('should match escaped wildcard lang selector on node.lang', () => {
+      const ast = { name: '\\*', type: IDENT };
+      const node = document.createElement('div');
+      node.lang = 'en';
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalLang(ast, node), true);
+    });
+
+    it('should match escaped wildcard subtag pattern \\*-FR', () => {
+      const ast = { name: '\\*-FR', type: IDENT };
+      const node = document.createElement('div');
+      node.lang = 'fr-FR';
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalLang(ast, node), true);
+    });
+
+    it('should return false for wildcard match on empty lang', () => {
+      const ast = { name: '*', type: IDENT };
+      const node = document.createElement('div');
+      node.setAttribute('lang', '');
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalLang(ast, node), false);
+    });
+
+    it('should return false for wildcard match in fragment', () => {
+      const ast = { name: '*', type: IDENT };
+      const frag = document.createDocumentFragment();
+      const node = document.createElement('div');
+      frag.appendChild(node);
+      assert.strictEqual(evalLang(ast, node), false);
+    });
+
+    it('should match exact language tag en on lang attribute', () => {
+      const ast = { name: 'en', type: IDENT };
+      const node = document.createElement('div');
+      node.setAttribute('lang', 'en');
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalLang(ast, node), true);
+      assert.strictEqual(evalLang(ast, node), true);
+    });
+
+    it('should match language subtag en-US with en pattern', () => {
+      const ast = { name: 'en', type: IDENT };
+      const node = document.createElement('div');
+      node.setAttribute('lang', 'en-US');
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalLang(ast, node), true);
+    });
+
+    it('should match inherited language tag en from ancestor', () => {
+      const ast = { name: 'en', type: IDENT };
+      const node = document.createElement('div');
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalLang(ast, node), true);
+    });
+
+    it('should return false when language tag de mismatches en', () => {
+      const ast = { name: 'en', type: IDENT };
+      const node = document.createElement('div');
+      node.setAttribute('lang', 'de');
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalLang(ast, node), false);
+    });
+
+    it('should return false for language tag match in fragment', () => {
+      const ast = { name: 'en', type: IDENT };
+      const frag = document.createDocumentFragment();
+      const node = document.createElement('div');
+      frag.appendChild(node);
+      assert.strictEqual(evalLang(ast, node), false);
+    });
+
+    it('should match extended language subtag pattern de-DE', () => {
+      const ast = { name: 'de-DE', type: IDENT };
+      const node = document.createElement('div');
+      node.setAttribute('lang', 'de-Latn-DE-1996');
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalLang(ast, node), true);
+    });
+
+    it('should match complex language subtag de-Latn-DE', () => {
+      const ast = { name: 'de-Latn-DE', type: IDENT };
+      const node = document.createElement('div');
+      node.setAttribute('lang', 'de-Latn-DE-1996');
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalLang(ast, node), true);
+    });
+
+    it('should match language tag case-insensitively de-de', () => {
+      const ast = { name: 'de-de', type: IDENT };
+      const node = document.createElement('div');
+      node.setAttribute('lang', 'de-DE');
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalLang(ast, node), true);
+    });
+
+    it('should return false when language script subtag differs', () => {
+      const ast = { name: 'de-de', type: IDENT };
+      const node = document.createElement('div');
+      node.setAttribute('lang', 'de-Deva');
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalLang(ast, node), false);
+    });
+
+    it('should return false for non-ASCII language identifier and string', () => {
+      const node = document.createElement('div');
+      node.setAttribute('lang', '日本語');
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(
+        evalLang({ name: '日本語', type: IDENT }, node),
+        false
+      );
+      assert.strictEqual(
+        evalLang({ type: STRING, value: '日本語' }, node),
+        false
+      );
+    });
+
+    describe('XML documents', () => {
+      const xmlDom = `
+        <foo id="foo" xml:lang="en">
+          <bar id="bar">
+            <baz id="baz"/>
+          </bar>
+        </foo>
+      `;
+
+      it('should return false for empty name and empty string in XML', () => {
+        const doc = new window.DOMParser().parseFromString(xmlDom, 'text/xml');
+        const node = doc.createElement('div');
+        node.setAttribute('xml:lang', '');
+        doc.getElementById('baz').appendChild(node);
+        assert.strictEqual(
+          evalLang({ name: '', type: IDENT }, node, doc),
+          false
+        );
+        assert.strictEqual(
+          evalLang({ type: STRING, value: '' }, node, doc),
+          false
+        );
+      });
+
+      it('should match wildcard and inherited xml:lang in XML', () => {
+        const doc = new window.DOMParser().parseFromString(xmlDom, 'text/xml');
+        const node = doc.createElement('div');
+        doc.getElementById('baz').appendChild(node);
+        assert.strictEqual(
+          evalLang({ name: '*', type: IDENT }, node, doc),
+          true
+        );
+
+        setXmlLang(node, '');
+        pseudoEvaluator.clearResults();
+        assert.strictEqual(
+          evalLang({ name: '*', type: IDENT }, node, doc),
+          false
+        );
+      });
+
+      it('should return false for wildcard match in XML fragment', () => {
+        const doc = new window.DOMParser().parseFromString(xmlDom, 'text/xml');
+        const frag = doc.createDocumentFragment();
+        const node = doc.createElement('div');
+        frag.appendChild(node);
+        assert.strictEqual(
+          evalLang({ name: '*', type: IDENT }, node, doc),
+          false
+        );
+        assert.strictEqual(
+          evalLang({ name: 'en', type: IDENT }, node, doc),
+          false
+        );
+      });
+
+      it('should match exact, subtag, inherited, and case-insensitive xml:lang', () => {
+        const doc = new window.DOMParser().parseFromString(xmlDom, 'text/xml');
+        const baz = doc.getElementById('baz');
+        assert.strictEqual(
+          evalLang({ name: 'en', type: IDENT }, baz, doc),
+          true
+        );
+
+        const node = doc.createElement('div');
+        baz.appendChild(node);
+
+        setXmlLang(node, 'en-US');
+        pseudoEvaluator.clearResults();
+        assert.strictEqual(
+          evalLang({ name: 'en', type: IDENT }, node, doc),
+          true
+        );
+
+        setXmlLang(node, 'de-Latn-DE-1996');
+        pseudoEvaluator.clearResults();
+        assert.strictEqual(
+          evalLang({ name: 'de-DE', type: IDENT }, node, doc),
+          true
+        );
+        assert.strictEqual(
+          evalLang({ name: 'de-Latn-DE', type: IDENT }, node, doc),
+          true
+        );
+
+        setXmlLang(node, 'de-DE');
+        pseudoEvaluator.clearResults();
+        assert.strictEqual(
+          evalLang({ name: 'de-de', type: IDENT }, node, doc),
+          true
+        );
+
+        setXmlLang(node, 'de-Deva');
+        pseudoEvaluator.clearResults();
+        assert.strictEqual(
+          evalLang({ name: 'de-de', type: IDENT }, node, doc),
+          false
+        );
+
+        setXmlLang(node, 'de');
+        pseudoEvaluator.clearResults();
+        assert.strictEqual(
+          evalLang({ name: 'en', type: IDENT }, node, doc),
+          false
+        );
+      });
+
+      it('should return false when parent xml:lang is empty', () => {
+        const doc = new window.DOMParser().parseFromString(xmlDom, 'text/xml');
+        const parent = doc.getElementById('baz');
+        parent.setAttribute('xml:lang', '');
+        const node = doc.createElement('div');
+        parent.appendChild(node);
+        assert.strictEqual(
+          evalLang({ name: 'en', type: IDENT }, node, doc),
+          false
+        );
+      });
+
+      it('should return false for non-ASCII xml:lang values', () => {
+        const doc = new window.DOMParser().parseFromString(xmlDom, 'text/xml');
+        const node = doc.createElement('div');
+        node.setAttribute('xml:lang', '日本語');
+        doc.getElementById('baz').appendChild(node);
+        assert.strictEqual(
+          evalLang({ name: '日本語', type: IDENT }, node, doc),
+          false
+        );
+        assert.strictEqual(
+          evalLang({ type: STRING, value: '日本語' }, node, doc),
+          false
+        );
+      });
+    });
+  });
+
+  describe('#getLanguageAttribute', () => {
+    const evalLangName = (lang, node, doc = document) => {
+      const prevDoc = mockEvaluator.document;
+      mockEvaluator.document = doc;
+      try {
+        return pseudoEvaluator.matchPseudoClassSelector(
+          {
+            name: 'lang',
+            type: PS_CLASS_SELECTOR,
+            children: [{ name: lang, type: IDENT }]
+          },
+          node,
+          {}
+        );
+      } finally {
+        mockEvaluator.document = prevDoc;
+      }
+    };
+
+    afterEach(() => {
+      const div0 = document.getElementById('div0');
+      if (div0) {
+        div0.innerHTML = '';
+      }
+      pseudoEvaluator.clearResults();
+    });
+
+    it('returns false for non-element nodes', () => {
+      const text = document.createTextNode('hello');
+      assert.strictEqual(evalLangName('en', text), false);
+      const comment = document.createComment('note');
+      assert.strictEqual(evalLangName('en', comment), false);
+    });
+
+    it('inherits lang from ancestors and caches intermediate nodes', () => {
+      const div0 = document.getElementById('div0');
+      div0.setAttribute('lang', 'fr-CA');
+      const outer = document.createElement('section');
+      const inner = document.createElement('p');
+      outer.appendChild(inner);
+      div0.appendChild(outer);
+
+      assert.strictEqual(evalLangName('fr', inner), true);
+      div0.setAttribute('lang', 'en');
+      assert.strictEqual(evalLangName('fr', outer), true);
+
+      pseudoEvaluator.clearResults();
+      assert.strictEqual(evalLangName('en', inner), true);
+    });
+
+    it('crosses Shadow DOM boundary to host for lang lookup', () => {
+      const host = document.getElementById('div0');
+      if (typeof host.attachShadow !== 'function') {
+        this.skip();
+      }
+      host.setAttribute('lang', 'ja');
+      const shadow = host.attachShadow({ mode: 'open' });
+      const span = document.createElement('span');
+      shadow.appendChild(span);
+
+      assert.strictEqual(evalLangName('ja', span), true);
+      assert.strictEqual(evalLangName('en', span), false);
+    });
+
+    it('reads xml:lang in XML documents and ignores HTML lang', () => {
+      const doc = new window.DOMParser().parseFromString(
+        `<root lang="en">
+          <child xml:lang="ja-JP">
+            <leaf/>
+          </child>
+        </root>`,
+        'application/xml'
+      );
+      const leaf = doc.getElementsByTagName('leaf')[0];
+      assert.strictEqual(evalLangName('ja', leaf, doc), true);
+      assert.strictEqual(evalLangName('en', leaf, doc), false);
+    });
+
+    it('traverses ancestors up to Document in HTML when lang is absent', () => {
+      const htmlLang = document.documentElement.getAttribute('lang');
+      document.documentElement.removeAttribute('lang');
+      try {
+        const div0 = document.getElementById('div0');
+        const leaf = document.createElement('span');
+        div0.appendChild(leaf);
+
+        assert.strictEqual(evalLangName('en', leaf), false);
+        assert.strictEqual(evalLangName('*', leaf), false);
+      } finally {
+        if (htmlLang !== null) {
+          document.documentElement.setAttribute('lang', htmlLang);
+        }
+      }
+    });
+
+    it('traverses ancestors up to Document in XML when xml:lang is absent', () => {
+      const doc = new window.DOMParser().parseFromString(
+        '<root><child><leaf/></child></root>',
+        'application/xml'
+      );
+      const leaf = doc.getElementsByTagName('leaf')[0];
+
+      assert.strictEqual(evalLangName('en', leaf, doc), false);
+      assert.strictEqual(evalLangName('*', leaf, doc), false);
+    });
+
+    it('returns false for unknown nodeType (default branch)', () => {
+      const unknownNode = {
+        nodeType: 999,
+        ownerDocument: document,
+        parentNode: null
+      };
+      assert.strictEqual(evalLangName('en', unknownNode), false);
     });
   });
 });
