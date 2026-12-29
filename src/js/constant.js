@@ -134,16 +134,6 @@ export const INPUT_EDIT = Object.freeze([
   ...INPUT_TEXT,
   'number'
 ]);
-/** @type {Array<string>} */
-export const INPUT_LTR = Object.freeze([
-  ...INPUT_CHECK,
-  'color',
-  'date',
-  'image',
-  'number',
-  'range',
-  'time'
-]);
 
 /* Attribute names that must treat values as ASCII case-insensitive */
 /** @type {Array<string>} */

@@ -138,7 +138,7 @@ export const matchDirectionPseudoClass = (
     throw new TypeError(`Unexpected ast type ${type}`);
   }
   const dir = getDirectionality(node, dirCache);
-  return name === dir;
+  return name.toLowerCase() === dir;
 };
 
 /**

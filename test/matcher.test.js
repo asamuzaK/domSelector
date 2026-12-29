@@ -309,6 +309,13 @@ describe('matcher', () => {
       );
     });
 
+    it('should match keyword case-insensitively', () => {
+      const node = document.createElement('div');
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(func({ name: 'LTR', type: IDENT }, node), true);
+      assert.strictEqual(func({ name: 'Rtl', type: IDENT }, node), false);
+    });
+
     it('should match :dir(ltr) against bdo with dir=ltr', () => {
       const ast = {
         name: 'ltr',
