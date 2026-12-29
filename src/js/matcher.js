@@ -123,15 +123,11 @@ export const matchPseudoElementSelector = (
  * Matches the :dir() pseudo-class against an element's directionality.
  * @param {import('css-tree').CssNode} ast - The AST object for the pseudo-class.
  * @param {Element} node - The element node to match against.
- * @param {WeakMap} [dirCache] - Cache for directionality.
+ * @param {WeakMap} dirCache - Cache for directionality.
  * @throws {TypeError} If the AST does not contain a valid direction value.
  * @returns {boolean} - True if matches, otherwise false.
  */
-export const matchDirectionPseudoClass = (
-  ast,
-  node,
-  dirCache = new WeakMap()
-) => {
+export const matchDirectionPseudoClass = (ast, node, dirCache) => {
   const { name } = ast;
   if (!name) {
     const type = name === '' ? '(empty String)' : getType(name);
@@ -145,15 +141,11 @@ export const matchDirectionPseudoClass = (
  * Matches the :lang() pseudo-class against an element's language attribute.
  * @param {import('css-tree').CssNode} ast - The AST object for the pseudo-class child.
  * @param {Element} node - The element node to match against.
- * @param {WeakMap} [langCache] - Cache for language attributes.
+ * @param {WeakMap} langCache - Cache for language attributes.
  * @throws {TypeError} If the AST does not contain a valid language value.
  * @returns {boolean} - True if matches, otherwise false.
  */
-export const matchLanguagePseudoClass = (
-  ast,
-  node,
-  langCache = new WeakMap()
-) => {
+export const matchLanguagePseudoClass = (ast, node, langCache) => {
   const elementLang = getLanguageAttribute(node, langCache);
   if (elementLang === null) {
     return false;

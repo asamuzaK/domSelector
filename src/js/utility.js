@@ -380,10 +380,10 @@ export const getAutoDirectionality = (node, getHostDir) => {
  * Get directionality of a node.
  * @see https://html.spec.whatwg.org/multipage/dom.html#the-directionality
  * @param {Element} node - The Element node.
- * @param {WeakMap<Element, string>} [dirCache] - Cache for directionality.
+ * @param {WeakMap<Element, string>} dirCache - Cache for directionality.
  * @returns {string|null} - 'ltr' or 'rtl'.
  */
-export const getDirectionality = (node, dirCache = new WeakMap()) => {
+export const getDirectionality = (node, dirCache) => {
   if (!node?.nodeType) {
     throw new TypeError(`Unexpected type ${getType(node)}`);
   }
@@ -416,10 +416,10 @@ export const getDirectionality = (node, dirCache = new WeakMap()) => {
 /**
  * Get language attribute of a node.
  * @param {Element} node - The Element node.
- * @param {WeakMap<Element, string>} [langCache] - Cache for language attributes.
+ * @param {WeakMap<Element, string>} langCache - Cache for language attributes.
  * @returns {string|null} - Language attribute value.
  */
-export const getLanguageAttribute = (node, langCache = new WeakMap()) => {
+export const getLanguageAttribute = (node, langCache) => {
   if (!node?.nodeType) {
     throw new TypeError(`Unexpected type ${getType(node)}`);
   }

@@ -285,12 +285,17 @@ describe('matcher', () => {
 
   describe('match directionality pseudo-class', () => {
     const func = matcher.matchDirectionPseudoClass;
+    let dirCache;
+
+    beforeEach(() => {
+      dirCache = new WeakMap();
+    });
 
     it('should throw TypeError when AST argument is invalid', () => {
       const ast = {};
       const node = document.createElement('bdo');
       assert.throws(
-        () => func(ast, node),
+        () => func(ast, node, dirCache),
         TypeError,
         'Unexpected ast type Undefined'
       );
@@ -303,7 +308,7 @@ describe('matcher', () => {
       };
       const node = document.createElement('bdo');
       assert.throws(
-        () => func(ast, node),
+        () => func(ast, node, dirCache),
         TypeError,
         'Unexpected ast type (empty String)'
       );
@@ -312,8 +317,12 @@ describe('matcher', () => {
     it('should match keyword case-insensitively', () => {
       const node = document.createElement('div');
       document.getElementById('div0').appendChild(node);
-      assert.strictEqual(func({ name: 'LTR', type: IDENT }, node), true);
-      assert.strictEqual(func({ name: 'Rtl', type: IDENT }, node), false);
+      assert.strictEqual(
+        func({ name: 'LTR', type: IDENT }, node, dirCache), true
+      );
+      assert.strictEqual(
+        func({ name: 'Rtl', type: IDENT }, node, dirCache), false
+      );
     });
 
     it('should match :dir(ltr) against bdo with dir=ltr', () => {
@@ -323,7 +332,7 @@ describe('matcher', () => {
       };
       const node = document.createElement('bdo');
       node.setAttribute('dir', 'ltr');
-      const res = func(ast, node);
+      const res = func(ast, node, dirCache);
       assert.strictEqual(res, true, 'result');
     });
 
@@ -336,7 +345,7 @@ describe('matcher', () => {
       node.setAttribute('dir', 'ltr');
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, dirCache);
       assert.strictEqual(res, true, 'result');
     });
 
@@ -349,7 +358,7 @@ describe('matcher', () => {
       node.setAttribute('dir', 'rtl');
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, dirCache);
       assert.strictEqual(res, true, 'result');
     });
 
@@ -359,7 +368,7 @@ describe('matcher', () => {
         type: IDENT
       };
       const root = document.documentElement;
-      const res = func(ast, root);
+      const res = func(ast, root, dirCache);
       assert.strictEqual(res, true, 'result');
     });
 
@@ -372,7 +381,7 @@ describe('matcher', () => {
       node.setAttribute('type', 'tel');
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, dirCache);
       assert.strictEqual(res, true, 'result');
     });
 
@@ -386,7 +395,7 @@ describe('matcher', () => {
       node.setAttribute('dir', 'foo');
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, dirCache);
       assert.strictEqual(res, true, 'result');
     });
 
@@ -400,7 +409,7 @@ describe('matcher', () => {
       node.setAttribute('dir', 'auto');
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, dirCache);
       assert.strictEqual(res, true, 'result');
     });
 
@@ -413,7 +422,7 @@ describe('matcher', () => {
       node.setAttribute('dir', 'auto');
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, dirCache);
       assert.strictEqual(res, true, 'result');
     });
 
@@ -427,7 +436,7 @@ describe('matcher', () => {
       node.setAttribute('dir', 'auto');
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, dirCache);
       assert.strictEqual(res, true, 'result');
     });
 
@@ -440,7 +449,7 @@ describe('matcher', () => {
       node.setAttribute('dir', 'auto');
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, dirCache);
       assert.strictEqual(res, true, 'result');
     });
 
@@ -453,7 +462,7 @@ describe('matcher', () => {
       node.textContent = 'foo';
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, dirCache);
       assert.strictEqual(res, true, 'result');
     });
 
@@ -466,7 +475,7 @@ describe('matcher', () => {
       node.textContent = '\u05EA';
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, dirCache);
       assert.strictEqual(res, true, 'result');
     });
 
@@ -478,7 +487,7 @@ describe('matcher', () => {
       const node = document.createElement('bdi');
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, dirCache);
       assert.strictEqual(res, true, 'result');
     });
 
@@ -510,7 +519,7 @@ describe('matcher', () => {
       window.customElements.define('my-element', MyElement);
       const shadow = document.getElementById('baz');
       const node = shadow.shadowRoot.getElementById('foo');
-      const res = func(ast, node);
+      const res = func(ast, node, dirCache);
       assert.strictEqual(res, true, 'result');
     });
 
@@ -522,7 +531,7 @@ describe('matcher', () => {
       const node = document.createElement('div');
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, dirCache);
       assert.strictEqual(res, true, 'result');
     });
 
@@ -536,7 +545,7 @@ describe('matcher', () => {
       const node = document.createElement('div');
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, dirCache);
       assert.strictEqual(res, true, 'result');
     });
 
@@ -549,13 +558,18 @@ describe('matcher', () => {
       const parent = document.getElementById('div0');
       parent.appendChild(node);
       parent.setAttribute('dir', 'ltr');
-      const res = func(ast, node);
+      const res = func(ast, node, dirCache);
       assert.strictEqual(res, true, 'result');
     });
   });
 
   describe('match language pseudo-class', () => {
     const func = matcher.matchLanguagePseudoClass;
+    let langCache;
+
+    beforeEach(() => {
+      langCache = new WeakMap();
+    });
 
     it('should return false when language pattern name is empty', () => {
       const ast = {
@@ -566,9 +580,9 @@ describe('matcher', () => {
       node.setAttribute('lang', '');
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, false, 'result');
-      const res2 = func(ast, node);
+      const res2 = func(ast, node, langCache);
       assert.strictEqual(res2, false, 'result');
     });
 
@@ -581,9 +595,9 @@ describe('matcher', () => {
       node.setAttribute('lang', '');
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, false, 'result');
-      const res2 = func(ast, node);
+      const res2 = func(ast, node, langCache);
       assert.strictEqual(res2, false, 'result');
     });
 
@@ -596,9 +610,9 @@ describe('matcher', () => {
       node.setAttribute('lang', 'en');
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, false, 'result');
-      const res2 = func(ast, node);
+      const res2 = func(ast, node, langCache);
       assert.strictEqual(res2, false, 'result (cached)');
     });
 
@@ -611,9 +625,9 @@ describe('matcher', () => {
       node.lang = 'en';
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, true, 'result');
-      const res2 = func(ast, node);
+      const res2 = func(ast, node, langCache);
       assert.strictEqual(res2, true, 'result');
     });
 
@@ -626,9 +640,9 @@ describe('matcher', () => {
       node.lang = 'en';
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, true, 'result');
-      const res2 = func(ast, node);
+      const res2 = func(ast, node, langCache);
       assert.strictEqual(res2, true, 'result');
     });
 
@@ -641,7 +655,7 @@ describe('matcher', () => {
       node.setAttribute('lang', 'en');
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, true, 'result');
     });
 
@@ -653,7 +667,7 @@ describe('matcher', () => {
       const node = document.createElement('div');
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, true, 'result');
     });
 
@@ -666,7 +680,7 @@ describe('matcher', () => {
       node.lang = 'en';
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, true, 'result');
     });
 
@@ -679,7 +693,7 @@ describe('matcher', () => {
       node.lang = 'fr-FR';
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, true, 'result');
     });
 
@@ -692,7 +706,7 @@ describe('matcher', () => {
       node.setAttribute('lang', '');
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, false, 'result');
     });
 
@@ -704,7 +718,7 @@ describe('matcher', () => {
       const frag = document.createDocumentFragment();
       const node = document.createElement('div');
       frag.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, false, 'result');
     });
 
@@ -717,9 +731,9 @@ describe('matcher', () => {
       node.setAttribute('lang', 'en');
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, true, 'result');
-      const res2 = func(ast, node);
+      const res2 = func(ast, node, langCache);
       assert.strictEqual(res2, true, 'result');
     });
 
@@ -732,7 +746,7 @@ describe('matcher', () => {
       node.setAttribute('lang', 'en-US');
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, true, 'result');
     });
 
@@ -744,7 +758,7 @@ describe('matcher', () => {
       const node = document.createElement('div');
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, true, 'result');
     });
 
@@ -757,7 +771,7 @@ describe('matcher', () => {
       node.setAttribute('lang', 'de');
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, false, 'result');
     });
 
@@ -769,7 +783,7 @@ describe('matcher', () => {
       const frag = document.createDocumentFragment();
       const node = document.createElement('div');
       frag.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, false, 'result');
     });
 
@@ -782,7 +796,7 @@ describe('matcher', () => {
       node.setAttribute('lang', 'de-Latn-DE-1996');
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, true, 'result');
     });
 
@@ -795,7 +809,7 @@ describe('matcher', () => {
       node.setAttribute('lang', 'de-Latn-DE-1996');
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, true, 'result');
     });
 
@@ -808,7 +822,7 @@ describe('matcher', () => {
       node.setAttribute('lang', 'de-DE');
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, true, 'result');
     });
 
@@ -821,7 +835,7 @@ describe('matcher', () => {
       node.setAttribute('lang', 'de-Deva');
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, false, 'result');
     });
 
@@ -834,7 +848,7 @@ describe('matcher', () => {
       node.setAttribute('lang', '日本語');
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, false, 'result');
     });
 
@@ -847,7 +861,7 @@ describe('matcher', () => {
       node.setAttribute('lang', '日本語');
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, false, 'result');
     });
   });
@@ -861,6 +875,11 @@ describe('matcher', () => {
     </foo>
     `;
     const func = matcher.matchLanguagePseudoClass;
+    let langCache;
+
+    beforeEach(() => {
+      langCache = new WeakMap();
+    });
 
     it('should return false for empty name in XML document', () => {
       const ast = {
@@ -872,7 +891,7 @@ describe('matcher', () => {
       node.setAttribute('xml:lang', '');
       const parent = doc.getElementById('baz');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, false, 'result');
     });
 
@@ -886,7 +905,7 @@ describe('matcher', () => {
       node.setAttribute('xml:lang', '');
       const parent = doc.getElementById('baz');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, false, 'result');
     });
 
@@ -900,7 +919,7 @@ describe('matcher', () => {
       node.setAttribute('xml:lang', 'en');
       const parent = doc.getElementById('baz');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, true, 'result');
     });
 
@@ -913,7 +932,7 @@ describe('matcher', () => {
       const node = doc.createElement('div');
       const parent = doc.getElementById('baz');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, true, 'result');
     });
 
@@ -927,7 +946,7 @@ describe('matcher', () => {
       node.setAttribute('xml:lang', '');
       const parent = doc.getElementById('baz');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, false, 'result');
     });
 
@@ -940,7 +959,7 @@ describe('matcher', () => {
       const frag = doc.createDocumentFragment();
       const node = doc.createElement('div');
       frag.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, false, 'result');
     });
 
@@ -954,7 +973,7 @@ describe('matcher', () => {
       node.setAttribute('xml:lang', '');
       const parent = doc.getElementById('baz');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, false, 'result');
     });
 
@@ -968,7 +987,7 @@ describe('matcher', () => {
       node.setAttribute('xml:lang', 'en');
       const parent = doc.getElementById('baz');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, true, 'result');
     });
 
@@ -982,7 +1001,7 @@ describe('matcher', () => {
       node.setAttribute('xml:lang', 'en-US');
       const parent = doc.getElementById('baz');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, true, 'result');
     });
 
@@ -995,7 +1014,7 @@ describe('matcher', () => {
       const node = doc.createElement('div');
       const parent = doc.getElementById('baz');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, true, 'result');
     });
 
@@ -1009,7 +1028,7 @@ describe('matcher', () => {
       const parent = doc.getElementById('baz');
       parent.setAttribute('xml:lang', '');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, false, 'result');
     });
 
@@ -1023,7 +1042,7 @@ describe('matcher', () => {
       node.setAttribute('xml:lang', 'de');
       const parent = doc.getElementById('baz');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, false, 'result');
     });
 
@@ -1036,7 +1055,7 @@ describe('matcher', () => {
       const frag = doc.createDocumentFragment();
       const node = doc.createElement('div');
       frag.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, false, 'result');
     });
 
@@ -1050,7 +1069,7 @@ describe('matcher', () => {
       node.setAttribute('xml:lang', 'de-Latn-DE-1996');
       const parent = doc.getElementById('baz');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, true, 'result');
     });
 
@@ -1064,7 +1083,7 @@ describe('matcher', () => {
       node.setAttribute('xml:lang', 'de-Latn-DE-1996');
       const parent = doc.getElementById('baz');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, true, 'result');
     });
 
@@ -1078,7 +1097,7 @@ describe('matcher', () => {
       node.setAttribute('xml:lang', 'de-DE');
       const parent = doc.getElementById('baz');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, true, 'result');
     });
 
@@ -1092,7 +1111,7 @@ describe('matcher', () => {
       node.setAttribute('xml:lang', 'de-Deva');
       const parent = doc.getElementById('baz');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, false, 'result');
     });
 
@@ -1106,7 +1125,7 @@ describe('matcher', () => {
       node.setAttribute('xml:lang', '日本語');
       const parent = doc.getElementById('baz');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, false, 'result');
     });
 
@@ -1120,7 +1139,7 @@ describe('matcher', () => {
       node.setAttribute('xml:lang', '日本語');
       const parent = doc.getElementById('baz');
       parent.appendChild(node);
-      const res = func(ast, node);
+      const res = func(ast, node, langCache);
       assert.strictEqual(res, false, 'result');
     });
   });

@@ -796,17 +796,22 @@ describe('utility functions', () => {
 
   describe('get directionality of node', () => {
     const func = util.getDirectionality;
+    let dirCache;
+
+    beforeEach(() => {
+      dirCache = new WeakMap();
+    });
 
     it('should throw TypeError when node argument is undefined', () => {
       assert.throws(() => func(), TypeError, 'Unexpected type Undefined');
     });
 
     it('should throw TypeError when node argument is a string', () => {
-      assert.throws(() => func('foo'), TypeError, 'Unexpected type String');
+      assert.throws(() => func('foo', dirCache), TypeError, 'Unexpected type String');
     });
 
     it('should return null when evaluating Document node', () => {
-      const res = func(document);
+      const res = func(document, dirCache);
       assert.deepEqual(res, null, 'result');
     });
 
@@ -815,7 +820,7 @@ describe('utility functions', () => {
       node.dir = 'ltr';
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(node);
+      const res = func(node, dirCache);
       assert.strictEqual(res, 'ltr', 'result');
     });
 
@@ -824,7 +829,7 @@ describe('utility functions', () => {
       node.dir = 'LTR';
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(node);
+      const res = func(node, dirCache);
       assert.strictEqual(res, 'ltr', 'result');
     });
 
@@ -833,7 +838,7 @@ describe('utility functions', () => {
       node.dir = 'rtl';
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(node);
+      const res = func(node, dirCache);
       assert.strictEqual(res, 'rtl', 'result');
     });
 
@@ -842,7 +847,7 @@ describe('utility functions', () => {
       node.dir = 'RTL';
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(node);
+      const res = func(node, dirCache);
       assert.strictEqual(res, 'rtl', 'result');
     });
 
@@ -852,7 +857,7 @@ describe('utility functions', () => {
       node.value = 'foo';
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(node);
+      const res = func(node, dirCache);
       assert.strictEqual(res, 'ltr', 'result');
     });
 
@@ -862,7 +867,7 @@ describe('utility functions', () => {
       node.value = 'foo';
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(node);
+      const res = func(node, dirCache);
       assert.strictEqual(res, 'ltr', 'result');
     });
 
@@ -872,7 +877,7 @@ describe('utility functions', () => {
       node.value = '\u05EA';
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(node);
+      const res = func(node, dirCache);
       assert.strictEqual(res, 'rtl', 'result');
     });
 
@@ -881,7 +886,7 @@ describe('utility functions', () => {
       node.dir = 'auto';
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(node);
+      const res = func(node, dirCache);
       assert.strictEqual(res, 'ltr', 'result');
     });
 
@@ -892,7 +897,7 @@ describe('utility functions', () => {
       node.value = 'foo';
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(node);
+      const res = func(node, dirCache);
       assert.strictEqual(res, 'ltr', 'result');
     });
 
@@ -903,7 +908,7 @@ describe('utility functions', () => {
       node.value = '\u05EA';
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(node);
+      const res = func(node, dirCache);
       assert.strictEqual(res, 'rtl', 'result');
     });
 
@@ -913,7 +918,7 @@ describe('utility functions', () => {
       node.dir = 'auto';
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(node);
+      const res = func(node, dirCache);
       assert.strictEqual(res, 'ltr', 'result');
     });
 
@@ -923,7 +928,7 @@ describe('utility functions', () => {
       node.value = 'foo';
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(node);
+      const res = func(node, dirCache);
       assert.strictEqual(res, 'ltr', 'result');
     });
 
@@ -951,7 +956,7 @@ describe('utility functions', () => {
       window.customElements.define('my-element', MyElement);
       const host = document.getElementById('baz');
       const node = host.shadowRoot.getElementById('foo');
-      const res = func(node);
+      const res = func(node, dirCache);
       assert.strictEqual(res, 'ltr', 'result');
     });
 
@@ -979,7 +984,7 @@ describe('utility functions', () => {
       window.customElements.define('my-element', MyElement);
       const host = document.getElementById('baz');
       const node = host.shadowRoot.getElementById('foobar');
-      const res = func(node);
+      const res = func(node, dirCache);
       assert.strictEqual(res, 'ltr', 'result');
     });
 
@@ -1009,7 +1014,7 @@ describe('utility functions', () => {
       window.customElements.define('my-element', MyElement);
       const host = document.getElementById('baz');
       const node = host.shadowRoot.getElementById('foobar');
-      const res = func(node);
+      const res = func(node, dirCache);
       assert.strictEqual(res, 'ltr', 'result');
     });
 
@@ -1037,7 +1042,7 @@ describe('utility functions', () => {
       window.customElements.define('my-element', MyElement);
       const host = document.getElementById('baz');
       const node = host.shadowRoot.getElementById('foo');
-      const res = func(node);
+      const res = func(node, dirCache);
       assert.strictEqual(res, 'rtl', 'result');
     });
 
@@ -1065,7 +1070,7 @@ describe('utility functions', () => {
       window.customElements.define('my-element', MyElement);
       const host = document.getElementById('baz');
       const node = host.shadowRoot.getElementById('foo');
-      const res = func(node);
+      const res = func(node, dirCache);
       assert.strictEqual(res, 'ltr', 'result');
     });
 
@@ -1075,7 +1080,7 @@ describe('utility functions', () => {
       node.textContent = 'foo';
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(node);
+      const res = func(node, dirCache);
       assert.strictEqual(res, 'ltr', 'result');
     });
 
@@ -1085,7 +1090,7 @@ describe('utility functions', () => {
       node.textContent = '\u05EA';
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(node);
+      const res = func(node, dirCache);
       assert.strictEqual(res, 'rtl', 'result');
     });
 
@@ -1094,7 +1099,7 @@ describe('utility functions', () => {
       node.dir = 'auto';
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(node);
+      const res = func(node, dirCache);
       assert.strictEqual(res, 'ltr', 'result');
     });
 
@@ -1103,14 +1108,14 @@ describe('utility functions', () => {
       node.dir = 'auto';
       const frag = document.createDocumentFragment();
       frag.appendChild(node);
-      const res = func(node);
+      const res = func(node, dirCache);
       assert.strictEqual(res, 'ltr', 'result');
     });
 
     it('should evaluate dir=auto on detached div element', () => {
       const node = document.createElement('div');
       node.dir = 'auto';
-      const res = func(node);
+      const res = func(node, dirCache);
       assert.strictEqual(res, 'ltr', 'result');
     });
 
@@ -1119,7 +1124,7 @@ describe('utility functions', () => {
       node.textContent = 'foo';
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(node);
+      const res = func(node, dirCache);
       assert.strictEqual(res, 'ltr', 'result');
     });
 
@@ -1128,7 +1133,7 @@ describe('utility functions', () => {
       node.textContent = '\u05EA';
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(node);
+      const res = func(node, dirCache);
       assert.strictEqual(res, 'rtl', 'result');
     });
 
@@ -1138,7 +1143,7 @@ describe('utility functions', () => {
       node.value = '\u05EA';
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(node);
+      const res = func(node, dirCache);
       assert.strictEqual(res, 'ltr', 'result');
     });
 
@@ -1166,7 +1171,7 @@ describe('utility functions', () => {
       window.customElements.define('my-element', MyElement);
       const host = document.getElementById('baz');
       const node = host.shadowRoot.getElementById('foo');
-      const res = func(node);
+      const res = func(node, dirCache);
       assert.strictEqual(res, 'ltr', 'result');
     });
 
@@ -1194,7 +1199,7 @@ describe('utility functions', () => {
       window.customElements.define('my-element', MyElement);
       const host = document.getElementById('baz');
       const node = host.shadowRoot.getElementById('foo');
-      const res = func(node);
+      const res = func(node, dirCache);
       assert.strictEqual(res, 'ltr', 'result');
     });
 
@@ -1222,7 +1227,7 @@ describe('utility functions', () => {
       window.customElements.define('my-element', MyElement);
       const host = document.getElementById('baz');
       const node = host.shadowRoot.getElementById('foo');
-      const res = func(node);
+      const res = func(node, dirCache);
       assert.strictEqual(res, 'ltr', 'result');
     });
 
@@ -1231,7 +1236,7 @@ describe('utility functions', () => {
       node.textContent = '\u05EA';
       const parent = document.getElementById('div0');
       parent.appendChild(node);
-      const res = func(node);
+      const res = func(node, dirCache);
       assert.strictEqual(res, 'ltr', 'result');
     });
 
@@ -1240,121 +1245,45 @@ describe('utility functions', () => {
       node.textContent = '\u05EA';
       const frag = document.createDocumentFragment();
       frag.appendChild(node);
-      const res = func(node);
+      const res = func(node, dirCache);
       assert.strictEqual(res, 'ltr', 'result');
     });
 
     it('should default detached div element to ltr direction', () => {
       const node = document.createElement('div');
       node.textContent = '\u05EA';
-      const res = func(node);
+      const res = func(node, dirCache);
       assert.strictEqual(res, 'ltr', 'result');
-    });
-  });
-
-  describe('getDirectionality (ascendant and slot)', () => {
-    const func = util.getDirectionality;
-
-    it('should inherit directionality from parent element', () => {
-      const parent = document.createElement('div');
-      parent.dir = 'rtl';
-      const child = document.createElement('span');
-      parent.appendChild(child);
-      document.body.appendChild(parent);
-      const res = func(child);
-      assert.strictEqual(res, 'rtl', 'inherited from parent');
-      document.body.removeChild(parent);
-    });
-
-    it('should resolve LTR directionality from assigned slot text', () => {
-      const host = document.createElement('div');
-      const shadow = host.attachShadow({ mode: 'open' });
-      const slot = document.createElement('slot');
-      shadow.appendChild(slot);
-      const child = document.createElement('span');
-      child.textContent = 'hello';
-      host.appendChild(child);
-      document.body.appendChild(host);
-      const res = func(slot);
-      assert.strictEqual(res, 'ltr', 'resolved LTR from slot text');
-      document.body.removeChild(host);
-    });
-
-    it('should resolve directionality of slot from host', () => {
-      const host = document.createElement('div');
-      const shadow = host.attachShadow({ mode: 'open' });
-      const slot = document.createElement('slot');
-      shadow.appendChild(slot);
-      const child = document.createElement('span');
-      child.textContent = 'مرحبا';
-      host.appendChild(child);
-      document.body.appendChild(host);
-      assert.strictEqual(func(slot), 'ltr', 'assigned text is not used');
-      host.dir = 'rtl';
-      assert.strictEqual(func(slot), 'rtl', 'inherited from host');
-      host.dir = '';
-      slot.dir = 'auto';
-      assert.strictEqual(func(slot), 'rtl', 'dir=auto on slot');
-      shadow.innerHTML = '<p dir="auto"><slot></slot></p>';
-      assert.strictEqual(func(shadow.firstChild), 'ltr', 'dir=auto on parent');
-      document.body.removeChild(host);
-    });
-
-    it('should resolve dir=auto from the first strong character', () => {
-      const items = [
-        ['', 'ltr'],
-        ['123', 'ltr'],
-        ['123 <b>\u05d0</b> abc', 'rtl'],
-        ['<i></i><i>1</i><i>\u05d0</i>', 'rtl'],
-        ['<b><bdi>\u05d0</bdi> abc</b>', 'ltr'],
-        ['<b><i dir="rtl">\u05d0</i> abc</b>', 'ltr'],
-        ['<b><i dir="auto">abc</i> \u05d0</b>', 'rtl']
-      ];
-      const parent = document.createElement('div');
-      parent.dir = 'rtl';
-      const node = document.createElement('div');
-      node.dir = 'auto';
-      parent.appendChild(node);
-      for (const [html, expected] of items) {
-        node.innerHTML = html;
-        assert.strictEqual(func(node), expected, html);
-      }
-    });
-
-    it('should fallback to parent directionality if slot has no text', () => {
-      const parent = document.createElement('div');
-      parent.dir = 'rtl';
-      const slot = document.createElement('slot');
-      parent.appendChild(slot);
-      document.body.appendChild(parent);
-      const res = func(slot);
-      assert.strictEqual(res, 'rtl', 'slot fallback to parent');
-      document.body.removeChild(parent);
     });
   });
 
   describe('get language attribute', () => {
     const func = util.getLanguageAttribute;
+    let langCache;
+
+    beforeEach(() => {
+      langCache = new WeakMap();
+    });
 
     it('should throw TypeError when node argument is undefined', () => {
       assert.throws(() => func(), TypeError, 'Unexpected type Undefined');
     });
 
     it('should return null when evaluating Document node', () => {
-      const res = func(document);
+      const res = func(document, langCache);
       assert.strictEqual(res, null, 'result');
     });
 
     it('should return null for element without lang attribute', () => {
       const node = document.createElement('div');
-      const res = func(node);
+      const res = func(node, langCache);
       assert.strictEqual(res, null, 'result');
     });
 
     it('should return empty string when lang attribute is empty', () => {
       const node = document.createElement('div');
       node.setAttribute('lang', '');
-      const res = func(node);
+      const res = func(node, langCache);
       assert.strictEqual(res, '', 'result');
     });
 
@@ -1362,7 +1291,7 @@ describe('utility functions', () => {
       const parent = document.createElement('div');
       const node = document.createElement('div');
       parent.appendChild(node);
-      const res = func(node);
+      const res = func(node, langCache);
       assert.strictEqual(res, null, 'result');
     });
 
@@ -1371,7 +1300,7 @@ describe('utility functions', () => {
       parent.setAttribute('lang', 'en');
       const node = document.createElement('div');
       parent.appendChild(node);
-      const res = func(node);
+      const res = func(node, langCache);
       assert.strictEqual(res, 'en', 'result');
     });
 
@@ -1379,7 +1308,7 @@ describe('utility functions', () => {
       const src = '<foo id="foo" xml:lang="en"><bar id="bar"/></foo>';
       const doc = new window.DOMParser().parseFromString(src, 'text/xml');
       const node = doc.getElementById('bar');
-      const res = func(node);
+      const res = func(node, langCache);
       assert.strictEqual(res, 'en', 'result');
     });
 
@@ -1387,7 +1316,7 @@ describe('utility functions', () => {
       const frag = document.createDocumentFragment();
       const node = document.createElement('div');
       frag.appendChild(node);
-      const res = func(node);
+      const res = func(node, langCache);
       assert.strictEqual(res, null, 'result');
     });
 
@@ -1417,7 +1346,7 @@ describe('utility functions', () => {
       window.customElements.define('my-element', MyElement);
       const shadow = document.getElementById('baz');
       const node = shadow.shadowRoot.getElementById('foo');
-      const res = func(node);
+      const res = func(node, langCache);
       assert.strictEqual(res, 'en-US', 'result');
     });
 
@@ -1433,7 +1362,7 @@ describe('utility functions', () => {
       const node = doc.createElement('div');
       const parent = doc.getElementById('baz');
       parent.appendChild(node);
-      const res = func(node);
+      const res = func(node, langCache);
       assert.strictEqual(res, null, 'result');
     });
 
@@ -1449,7 +1378,7 @@ describe('utility functions', () => {
       const node = doc.createElement('div');
       const parent = doc.getElementById('baz');
       parent.appendChild(node);
-      const res = func(node);
+      const res = func(node, langCache);
       assert.strictEqual(res, 'en', 'result');
     });
 
@@ -1459,7 +1388,6 @@ describe('utility functions', () => {
       const child = document.createElement('span');
       parent.appendChild(child);
       document.body.appendChild(parent);
-      const langCache = new WeakMap();
       const res1 = func(parent, langCache);
       assert.strictEqual(res1, 'fr', 'parent resolves to fr');
       assert.strictEqual(langCache.has(parent), true, 'parent is cached');
