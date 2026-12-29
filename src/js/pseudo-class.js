@@ -4,7 +4,6 @@
 
 import {
   matchCheckedPseudoClass,
-  matchDirectionPseudoClass,
   matchLanguagePseudoClass,
   matchLinkPseudoClass,
   matchOpenPseudoClass,
@@ -20,7 +19,9 @@ import {
   canUseFastTagSearch,
   findBestSeed,
   generateException,
+  getAutoDirectionality,
   getFormOwner,
+  getType,
   isBarredFromConstraintValidation,
   isCustomElement,
   isFocusVisible,
@@ -503,10 +504,7 @@ export class PseudoClassEvaluator {
           return false;
         }
         const [astChild] = astChildren;
-        if (!this.#psDirCache) {
-          this.#psDirCache = new WeakMap();
-        }
-        return matchDirectionPseudoClass(astChild, node, this.#psDirCache);
+        return this.#matchDirectionPseudoClass(astChild, node);
       }
       case 'lang': {
         if (!astChildren.length) {
@@ -599,6 +597,55 @@ export class PseudoClassEvaluator {
       }
     }
     return false;
+  }
+
+  /**
+   * Matches the :dir() pseudo-class against an element's directionality.
+   * @private
+   * @param {import('css-tree').CssNode} ast - The AST object for the pseudo-class.
+   * @param {Element} node - The element node to match against.
+   * @returns {boolean} - True if matches, otherwise false.
+   */
+  #matchDirectionPseudoClass(ast, node) {
+    const { name } = ast;
+    if (!name) {
+      const type = name === '' ? '(empty String)' : getType(name);
+      throw new TypeError(`Unexpected ast type ${type}`);
+    }
+    const dir = this.#getDirectionality(node);
+    return name.toLowerCase() === dir;
+  }
+
+  /**
+   * Gets directionality of a node with instance caching.
+   * @private
+   * @see https://html.spec.whatwg.org/multipage/dom.html#the-directionality
+   * @param {Element} node - The Element node.
+   * @returns {string|null} - 'ltr', 'rtl', or null.
+   */
+  #getDirectionality(node) {
+    if (!this.#psDirCache) {
+      this.#psDirCache = new WeakMap();
+    }
+    if (this.#psDirCache.has(node)) {
+      return this.#psDirCache.get(node);
+    }
+    const { dir, localName, parentNode } = node;
+    let result;
+    if (dir === 'ltr' || dir === 'rtl') {
+      result = dir;
+    } else if (dir === 'auto' || localName === 'bdi') {
+      result = getAutoDirectionality(node, host => this.#getDirectionality(host));
+    } else if (localName !== 'input' || node.type !== 'tel') {
+      // For the top nodes of a shadow tree, it is the shadow host that counts.
+      const parent = parentNode?.host ?? parentNode;
+      if (parent) {
+        result = this.#getDirectionality(parent);
+      }
+    }
+    result ??= 'ltr';
+    this.#psDirCache.set(node, result);
+    return result;
   }
 
   /**

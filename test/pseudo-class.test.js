@@ -5927,4 +5927,620 @@ describe('PseudoClassEvaluator', () => {
       node.remove();
     });
   });
+
+  describe('additional coverage for PseudoClassEvaluator', () => {
+    it('clears caches on clearResults() and resets state on reset()', () => {
+      const div = document.createElement('div');
+      div.id = 'foo';
+      document.body.appendChild(div);
+      const targetAst = { name: 'target', type: PS_CLASS_SELECTOR };
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(targetAst, div, {}),
+        true
+      );
+      pseudoEvaluator.clearResults();
+      pseudoEvaluator.reset();
+      const originalDoc = mockEvaluator.document;
+      mockEvaluator.document = {
+        URL: 'http://localhost/#other',
+        contains: originalDoc.contains.bind(originalDoc)
+      };
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(targetAst, div, {}),
+        false
+      );
+      mockEvaluator.document = originalDoc;
+      div.remove();
+    });
+
+    it('throws SyntaxError for empty :not() and :has()', () => {
+      const div = document.createElement('div');
+      for (const name of ['not', 'has']) {
+        const ast = { name, type: PS_CLASS_SELECTOR, children: [] };
+        assert.throws(
+          () => pseudoEvaluator.matchPseudoClassSelector(ast, div, {}),
+          e => e.name === SYNTAX_ERR
+        );
+      }
+    });
+
+    it('evaluates :where() and inverts :not() on matching element', () => {
+      const span = document.createElement('span');
+      span.className = 'hit';
+      document.getElementById('div0').appendChild(span);
+      const whereAst = {
+        name: 'where',
+        type: PS_CLASS_SELECTOR,
+        children: [
+          {
+            type: SELECTOR_LIST,
+            children: [
+              {
+                type: SELECTOR,
+                children: [{ name: 'hit', type: CLASS_SELECTOR }]
+              }
+            ]
+          }
+        ]
+      };
+      const notAst = {
+        name: 'not',
+        type: PS_CLASS_SELECTOR,
+        children: [
+          {
+            type: SELECTOR_LIST,
+            children: [
+              {
+                type: SELECTOR,
+                children: [{ name: 'hit', type: CLASS_SELECTOR }]
+              }
+            ]
+          }
+        ]
+      };
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(whereAst, span, {}),
+        true
+      );
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(notAst, span, {}),
+        false
+      );
+      span.remove();
+    });
+
+    it('evaluates multi-argument :lang() and rejects invalid arg counts', () => {
+      const el = document.createElement('div');
+      el.setAttribute('lang', 'en-US');
+      const multiAst = {
+        name: 'lang',
+        type: PS_CLASS_SELECTOR,
+        children: [
+          { value: 'ja', name: 'ja', type: IDENT },
+          { value: 'en', name: 'en', type: IDENT }
+        ]
+      };
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(multiAst, el, {}),
+        true
+      );
+      const badDirAst = {
+        name: 'dir',
+        type: PS_CLASS_SELECTOR,
+        children: [
+          { value: 'ltr', name: 'ltr', type: IDENT },
+          { value: 'rtl', name: 'rtl', type: IDENT }
+        ]
+      };
+      assert.throws(
+        () => pseudoEvaluator.matchPseudoClassSelector(badDirAst, el, {}),
+        e => e.name === SYNTAX_ERR
+      );
+      const badNthAst = {
+        name: 'nth-child',
+        type: PS_CLASS_SELECTOR,
+        children: []
+      };
+      assert.throws(
+        () => pseudoEvaluator.matchPseudoClassSelector(badNthAst, el, {}),
+        e => e.name === SYNTAX_ERR
+      );
+    });
+
+    it('throws TypeError for invalid :dir() AST or node', () => {
+      const el = document.createElement('div');
+      const emptyNameAst = {
+        name: 'dir',
+        type: PS_CLASS_SELECTOR,
+        children: [{ name: '', type: IDENT }]
+      };
+      assert.throws(
+        () => pseudoEvaluator.matchPseudoClassSelector(emptyNameAst, el, {}),
+        TypeError
+      );
+      const missingNameAst = {
+        name: 'dir',
+        type: PS_CLASS_SELECTOR,
+        children: [{}]
+      };
+      assert.throws(
+        () => pseudoEvaluator.matchPseudoClassSelector(missingNameAst, el, {}),
+        TypeError
+      );
+    });
+
+    it('handles :state() with empty states Set and ignores :host-context()', () => {
+      const tagName = 'state-empty-internals-el';
+      if (!window.customElements.get(tagName)) {
+        window.customElements.define(
+          tagName,
+          class extends window.HTMLElement {}
+        );
+      }
+      const el = document.createElement(tagName);
+      class EmptyInternals {
+        constructor() {
+          this.states = new Set();
+        }
+      }
+      window.ElementInternals = EmptyInternals;
+      el._internals = new EmptyInternals();
+      const stateAst = {
+        name: 'state',
+        type: PS_CLASS_SELECTOR,
+        children: [{ value: 'missing', name: 'missing', type: IDENT }]
+      };
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(stateAst, el, {}),
+        false
+      );
+      const hostCtxAst = {
+        name: 'host-context',
+        type: PS_CLASS_SELECTOR,
+        children: [{ value: '.x', name: '.x', type: IDENT }]
+      };
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(hostCtxAst, el, {}),
+        false
+      );
+    });
+
+    it('supports form-associated custom elements for :disabled/:enabled', () => {
+      const tagName = 'fa-control-el';
+      if (!window.customElements.get(tagName)) {
+        window.customElements.define(
+          tagName,
+          class extends window.HTMLElement {
+            static formAssociated = true;
+          }
+        );
+      }
+      const el = document.createElement(tagName);
+      el.setAttribute('disabled', '');
+      document.getElementById('div0').appendChild(el);
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(
+          { name: 'disabled', type: PS_CLASS_SELECTOR },
+          el,
+          {}
+        ),
+        true
+      );
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(
+          { name: 'enabled', type: PS_CLASS_SELECTOR },
+          el,
+          {}
+        ),
+        false
+      );
+      el.remove();
+    });
+
+    it('handles duplicate IDs in :has() allowlist expansion', () => {
+      const container = document.getElementById('div0');
+      const box1 = document.createElement('div');
+      const dup1 = document.createElement('span');
+      dup1.id = 'dup-has-id';
+      box1.appendChild(dup1);
+      const box2 = document.createElement('div');
+      const dup2 = document.createElement('span');
+      dup2.id = 'dup-has-id';
+      box2.appendChild(dup2);
+      container.append(box1, box2);
+      const ast = {
+        name: 'has',
+        type: PS_CLASS_SELECTOR,
+        children: [
+          {
+            type: SELECTOR_LIST,
+            children: [
+              {
+                type: SELECTOR,
+                children: [{ name: 'dup-has-id', type: ID_SELECTOR }]
+              }
+            ]
+          }
+        ]
+      };
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(ast, box1, {}),
+        true
+      );
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(ast, box2, {}),
+        true
+      );
+      container.innerHTML = '';
+    });
+
+    it('handles warn option for unsupported pseudo-classes and functions', () => {
+      const div = document.createElement('div');
+      const unsupported = ['blank', 'modal', 'user-valid', '-webkit-autofill'];
+      for (const name of unsupported) {
+        assert.throws(
+          () =>
+            pseudoEvaluator.matchPseudoClassSelector(
+              { name, type: PS_CLASS_SELECTOR },
+              div,
+              { warn: true }
+            ),
+          e => e.name === NOT_SUPPORTED_ERR
+        );
+      }
+      assert.throws(
+        () =>
+          pseudoEvaluator.matchPseudoClassSelector(
+            {
+              name: 'nth-last-col',
+              type: PS_CLASS_SELECTOR,
+              children: [{ name: '2', type: IDENT }]
+            },
+            div,
+            { warn: true }
+          ),
+        e => e.name === NOT_SUPPORTED_ERR
+      );
+    });
+  });
+
+  describe('directionality (:dir) evaluation', () => {
+    const defineDirElement = (tagName, templateId) => {
+      if (!window.customElements.get(tagName)) {
+        class DirElement extends window.HTMLElement {
+          constructor() {
+            super();
+            const shadowRoot = this.attachShadow({ mode: 'open' });
+            const template = document.getElementById(templateId);
+            shadowRoot.appendChild(template.content.cloneNode(true));
+          }
+        }
+        window.customElements.define(tagName, DirElement);
+      }
+    };
+
+    const evalDir = (node, dirCache) => {
+      const ast = {
+        name: 'dir',
+        type: PS_CLASS_SELECTOR,
+        children: [{ name: 'ltr', type: IDENT }]
+      };
+      return pseudoEvaluator.matchPseudoClassSelector(ast, node, { dirCache });
+    };
+
+    const evalExpectedDir = (node, expected, dirCache) => {
+      const ast = {
+        name: 'dir',
+        type: PS_CLASS_SELECTOR,
+        children: [{ name: expected, type: IDENT }]
+      };
+      return pseudoEvaluator.matchPseudoClassSelector(ast, node, { dirCache });
+    };
+
+    let dirCache;
+
+    beforeEach(() => {
+      dirCache = new WeakMap();
+    });
+
+    afterEach(() => {
+      const container = document.getElementById('div0');
+      if (container) {
+        container.innerHTML = '';
+      }
+    });
+
+    it('should resolve directionality for dir=ltr attribute', () => {
+      const node = document.createElement('div');
+      node.dir = 'ltr';
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalExpectedDir(node, 'ltr', dirCache), true);
+    });
+
+    it('should normalize uppercase DIR=LTR attribute to ltr', () => {
+      const node = document.createElement('div');
+      node.dir = 'LTR';
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalExpectedDir(node, 'ltr', dirCache), true);
+    });
+
+    it('should resolve directionality for dir=rtl attribute', () => {
+      const node = document.createElement('div');
+      node.dir = 'rtl';
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalExpectedDir(node, 'rtl', dirCache), true);
+    });
+
+    it('should normalize uppercase DIR=RTL attribute to rtl', () => {
+      const node = document.createElement('div');
+      node.dir = 'RTL';
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalExpectedDir(node, 'rtl', dirCache), true);
+    });
+
+    it('should evaluate dir=auto on textarea with LTR value', () => {
+      const node = document.createElement('textarea');
+      node.dir = 'auto';
+      node.value = 'foo';
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalExpectedDir(node, 'ltr', dirCache), true);
+    });
+
+    it('should normalize uppercase DIR=AUTO on textarea', () => {
+      const node = document.createElement('textarea');
+      node.dir = 'AUTO';
+      node.value = 'foo';
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalExpectedDir(node, 'ltr', dirCache), true);
+    });
+
+    it('should evaluate dir=auto on textarea with RTL value', () => {
+      const node = document.createElement('textarea');
+      node.dir = 'auto';
+      node.value = '\u05EA';
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalExpectedDir(node, 'rtl', dirCache), true);
+    });
+
+    it('should default empty dir=auto textarea element to ltr', () => {
+      const node = document.createElement('textarea');
+      node.dir = 'auto';
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalExpectedDir(node, 'ltr', dirCache), true);
+    });
+
+    it('should evaluate dir=auto on text input with LTR value', () => {
+      const node = document.createElement('input');
+      node.type = 'text';
+      node.dir = 'auto';
+      node.value = 'foo';
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalExpectedDir(node, 'ltr', dirCache), true);
+    });
+
+    it('should evaluate dir=auto on text input with RTL value', () => {
+      const node = document.createElement('input');
+      node.type = 'text';
+      node.dir = 'auto';
+      node.value = '\u05EA';
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalExpectedDir(node, 'rtl', dirCache), true);
+    });
+
+    it('should default empty dir=auto text input element to ltr', () => {
+      const node = document.createElement('input');
+      node.type = 'text';
+      node.dir = 'auto';
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalExpectedDir(node, 'ltr', dirCache), true);
+    });
+
+    it('should evaluate dir=auto on general input with text', () => {
+      const node = document.createElement('input');
+      node.dir = 'auto';
+      node.value = 'foo';
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalExpectedDir(node, 'ltr', dirCache), true);
+    });
+
+    it('should resolve slot dir=auto directionality in shadow', () => {
+      const tag = 'dir-slot-auto-ltr';
+      const tplId = 'tpl-slot-auto-ltr';
+      document.getElementById('div0').innerHTML = `
+        <template id="${tplId}">
+          <div><slot id="foo" name="bar" dir="auto">Foo</slot></div>
+        </template>
+        <${tag} id="baz"><span id="qux" slot="bar">Qux</span></${tag}>
+      `;
+      defineDirElement(tag, tplId);
+      const node = document.getElementById('baz').shadowRoot.getElementById('foo');
+      assert.strictEqual(evalExpectedDir(node, 'ltr', dirCache), true);
+    });
+
+    it('should resolve container dir=auto directionality', () => {
+      const tag = 'dir-container-auto';
+      const tplId = 'tpl-container-auto';
+      document.getElementById('div0').innerHTML = `
+        <template id="${tplId}">
+          <div id="foobar" dir="auto">
+            <slot id="foo" name="bar">Foo</slot>
+          </div>
+        </template>
+        <${tag} id="baz"><span id="qux" slot="bar">Qux</span></${tag}>
+      `;
+      defineDirElement(tag, tplId);
+      const node = document.getElementById('baz').shadowRoot.getElementById('foobar');
+      assert.strictEqual(evalExpectedDir(node, 'ltr', dirCache), true);
+    });
+
+    it('should ignore style and paragraph tags in dir=auto', () => {
+      const tag = 'dir-ignore-tags';
+      const tplId = 'tpl-ignore-tags';
+      document.getElementById('div0').innerHTML = `
+        <template id="${tplId}">
+          <div id="foobar" dir="auto">
+            <style></style>
+            <p id="quux" dir="auto">Quux</p>
+            <slot id="foo" name="bar">Foo</slot>
+          </div>
+        </template>
+        <${tag} id="baz"><span id="qux" slot="bar">Qux</span></${tag}>
+      `;
+      defineDirElement(tag, tplId);
+      const node = document.getElementById('baz').shadowRoot.getElementById('foobar');
+      assert.strictEqual(evalExpectedDir(node, 'ltr', dirCache), true);
+    });
+
+    it('should detect RTL assigned slot content in dir=auto', () => {
+      const tag = 'dir-slot-auto-rtl';
+      const tplId = 'tpl-slot-auto-rtl';
+      const rtlChar = String.fromCodePoint(0x05ea);
+      document.getElementById('div0').innerHTML = `
+        <template id="${tplId}">
+          <div><slot id="foo" name="bar" dir="auto">Foo</slot></div>
+        </template>
+        <${tag} id="baz"><span id="qux" slot="bar">${rtlChar}</span></${tag}>
+      `;
+      defineDirElement(tag, tplId);
+      const node = document.getElementById('baz').shadowRoot.getElementById('foo');
+      assert.strictEqual(evalExpectedDir(node, 'rtl', dirCache), true);
+    });
+
+    it('should fallback unassigned slot dir=auto to ltr', () => {
+      const tag = 'dir-slot-unassigned-auto';
+      const tplId = 'tpl-slot-unassigned-auto';
+      document.getElementById('div0').innerHTML = `
+        <template id="${tplId}">
+          <div><slot id="foo" name="bar" dir="auto">Foo</slot></div>
+        </template>
+        <${tag} id="baz"><span id="qux" slot="quux">Qux</span></${tag}>
+      `;
+      defineDirElement(tag, tplId);
+      const node = document.getElementById('baz').shadowRoot.getElementById('foo');
+      assert.strictEqual(evalExpectedDir(node, 'ltr', dirCache), true);
+    });
+
+    it('should evaluate dir=auto on div with LTR content', () => {
+      const node = document.createElement('div');
+      node.dir = 'auto';
+      node.textContent = 'foo';
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalExpectedDir(node, 'ltr', dirCache), true);
+    });
+
+    it('should evaluate dir=auto on div with RTL content', () => {
+      const node = document.createElement('div');
+      node.dir = 'auto';
+      node.textContent = '\u05EA';
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalExpectedDir(node, 'rtl', dirCache), true);
+    });
+
+    it('should default empty dir=auto div element to ltr', () => {
+      const node = document.createElement('div');
+      node.dir = 'auto';
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalExpectedDir(node, 'ltr', dirCache), true);
+    });
+
+    it('should evaluate dir=auto on div inside fragment', () => {
+      const node = document.createElement('div');
+      node.dir = 'auto';
+      const frag = document.createDocumentFragment();
+      frag.appendChild(node);
+      assert.strictEqual(evalExpectedDir(node, 'ltr', dirCache), true);
+    });
+
+    it('should evaluate dir=auto on detached div element', () => {
+      const node = document.createElement('div');
+      node.dir = 'auto';
+      assert.strictEqual(evalExpectedDir(node, 'ltr', dirCache), true);
+    });
+
+    it('should auto-detect directionality for bdi with LTR', () => {
+      const node = document.createElement('bdi');
+      node.textContent = 'foo';
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalExpectedDir(node, 'ltr', dirCache), true);
+    });
+
+    it('should auto-detect directionality for bdi with RTL', () => {
+      const node = document.createElement('bdi');
+      node.textContent = '\u05EA';
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalExpectedDir(node, 'rtl', dirCache), true);
+    });
+
+    it('should force ltr directionality for tel input type', () => {
+      const node = document.createElement('input');
+      node.type = 'tel';
+      node.value = '\u05EA';
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalExpectedDir(node, 'ltr', dirCache), true);
+    });
+
+    it('should resolve default ltr directionality for slot', () => {
+      const tag = 'dir-slot-default-ltr';
+      const tplId = 'tpl-slot-default-ltr';
+      document.getElementById('div0').innerHTML = `
+        <template id="${tplId}">
+          <div><slot id="foo" name="bar">Foo</slot></div>
+        </template>
+        <${tag} id="baz"><span id="qux" slot="bar">Qux</span></${tag}>
+      `;
+      defineDirElement(tag, tplId);
+      const node = document.getElementById('baz').shadowRoot.getElementById('foo');
+      assert.strictEqual(evalExpectedDir(node, 'ltr', dirCache), true);
+    });
+
+    it('should not use assigned text for slot without dir', () => {
+      const tag = 'dir-slot-no-dir';
+      const tplId = 'tpl-slot-no-dir';
+      const rtlChar = String.fromCodePoint(0x05ea);
+      document.getElementById('div0').innerHTML = `
+        <template id="${tplId}">
+          <div><slot id="foo" name="bar">Foo</slot></div>
+        </template>
+        <${tag} id="baz"><span id="qux" slot="bar">${rtlChar}</span></${tag}>
+      `;
+      defineDirElement(tag, tplId);
+      const node = document.getElementById('baz').shadowRoot.getElementById('foo');
+      assert.strictEqual(evalExpectedDir(node, 'ltr', dirCache), true);
+    });
+
+    it('should resolve default ltr for unassigned slot', () => {
+      const tag = 'dir-slot-unassigned-default';
+      const tplId = 'tpl-slot-unassigned-default';
+      document.getElementById('div0').innerHTML = `
+        <template id="${tplId}">
+          <div><slot id="foo" name="bar">Foo</slot></div>
+        </template>
+        <${tag} id="baz"><span id="qux" slot="quux">Qux</span></${tag}>
+      `;
+      defineDirElement(tag, tplId);
+      const node = document.getElementById('baz').shadowRoot.getElementById('foo');
+      assert.strictEqual(evalExpectedDir(node, 'ltr', dirCache), true);
+    });
+
+    it('should inherit document ltr directionality for div', () => {
+      const node = document.createElement('div');
+      node.textContent = '\u05EA';
+      document.getElementById('div0').appendChild(node);
+      assert.strictEqual(evalExpectedDir(node, 'ltr', dirCache), true);
+    });
+
+    it('should inherit ltr directionality for div in fragment', () => {
+      const node = document.createElement('div');
+      node.textContent = '\u05EA';
+      const frag = document.createDocumentFragment();
+      frag.appendChild(node);
+      assert.strictEqual(evalExpectedDir(node, 'ltr', dirCache), true);
+    });
+
+    it('should default detached div element to ltr direction', () => {
+      const node = document.createElement('div');
+      node.textContent = '\u05EA';
+      assert.strictEqual(evalExpectedDir(node, 'ltr', dirCache), true);
+    });
+  });
 });

@@ -377,43 +377,6 @@ export const getAutoDirectionality = (node, getHostDir) => {
 };
 
 /**
- * Get directionality of a node.
- * @see https://html.spec.whatwg.org/multipage/dom.html#the-directionality
- * @param {Element} node - The Element node.
- * @param {WeakMap<Element, string>} dirCache - Cache for directionality.
- * @returns {string|null} - 'ltr' or 'rtl'.
- */
-export const getDirectionality = (node, dirCache) => {
-  if (!node?.nodeType) {
-    throw new TypeError(`Unexpected type ${getType(node)}`);
-  }
-  if (node.nodeType !== ELEMENT_NODE) {
-    return null;
-  }
-  if (dirCache.has(node)) {
-    return dirCache.get(node);
-  }
-  const { dir, localName, parentNode } = node;
-  let result;
-  if (dir === 'ltr' || dir === 'rtl') {
-    result = dir;
-  } else if (dir === 'auto' || localName === 'bdi') {
-    result = getAutoDirectionality(node, host =>
-      getDirectionality(host, dirCache)
-    );
-  } else if (localName !== 'input' || node.type !== 'tel') {
-    // For the top nodes of a shadow tree, it is the shadow host that counts.
-    const parent = parentNode?.host ?? parentNode;
-    if (parent) {
-      result = getDirectionality(parent, dirCache);
-    }
-  }
-  result ??= 'ltr';
-  dirCache.set(node, result);
-  return result;
-};
-
-/**
  * Get language attribute of a node.
  * @param {Element} node - The Element node.
  * @param {WeakMap<Element, string>} langCache - Cache for language attributes.

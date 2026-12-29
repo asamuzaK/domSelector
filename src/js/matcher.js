@@ -6,7 +6,6 @@
 import { generateCSS, parseAstName, unescapeSelector } from './parser.js';
 import {
   generateException,
-  getDirectionality,
   getLanguageAttribute,
   getType,
   isBarredFromConstraintValidation,
@@ -117,24 +116,6 @@ export const matchPseudoElementSelector = (
       }
     }
   }
-};
-
-/**
- * Matches the :dir() pseudo-class against an element's directionality.
- * @param {import('css-tree').CssNode} ast - The AST object for the pseudo-class.
- * @param {Element} node - The element node to match against.
- * @param {WeakMap} dirCache - Cache for directionality.
- * @throws {TypeError} If the AST does not contain a valid direction value.
- * @returns {boolean} - True if matches, otherwise false.
- */
-export const matchDirectionPseudoClass = (ast, node, dirCache) => {
-  const { name } = ast;
-  if (!name) {
-    const type = name === '' ? '(empty String)' : getType(name);
-    throw new TypeError(`Unexpected ast type ${type}`);
-  }
-  const dir = getDirectionality(node, dirCache);
-  return name.toLowerCase() === dir;
 };
 
 /**
