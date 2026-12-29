@@ -1669,6 +1669,56 @@ describe('DOMTraverser', () => {
       assert.strictEqual(result[1].id, 'child2');
     });
 
+    it('should stop at the boundary node for CLASS_SELECTOR', () => {
+      const leaves = [{ name: 'target-class', type: CLASS_SELECTOR }];
+      const boundaryNode = document.getElementById('child2');
+      const result = [
+        ...traverser.yieldDescendantMatches(leaves, root, {}, { boundaryNode })
+      ];
+      assert.deepEqual(
+        result.map(node => node.id),
+        ['prev-sib', 'target'],
+        'yields nodes preceding the boundary node'
+      );
+      // the boundary can be set while iterating
+      const bounds = {};
+      const iterator = traverser.yieldDescendantMatches(
+        leaves,
+        root,
+        {},
+        bounds
+      );
+      const { value: firstNode } = iterator.next();
+      assert.strictEqual(firstNode.id, 'prev-sib', 'first node');
+      bounds.boundaryNode = firstNode;
+      assert.strictEqual(iterator.next().done, true, 'done');
+    });
+
+    it('should stop at the boundary node for TYPE_SELECTOR', () => {
+      const leaves = [{ name: 'p', type: TYPE_SELECTOR }];
+      const boundaryNode = document.getElementById('child2');
+      const result = [
+        ...traverser.yieldDescendantMatches(leaves, root, {}, { boundaryNode })
+      ];
+      assert.deepEqual(
+        result.map(node => node.id),
+        ['child1'],
+        'yields nodes preceding the boundary node'
+      );
+      // the boundary can be set while iterating
+      const bounds = {};
+      const iterator = traverser.yieldDescendantMatches(
+        leaves,
+        root,
+        {},
+        bounds
+      );
+      const { value: firstNode } = iterator.next();
+      assert.strictEqual(firstNode.id, 'child1', 'first node');
+      bounds.boundaryNode = firstNode;
+      assert.strictEqual(iterator.next().done, true, 'done');
+    });
+
     it('should fallback to TreeWalker for unsupported fast path selectors', () => {
       const leaves = [{ name: 'disabled', type: 'SOME_OTHER_SELECTOR' }];
       mockEvaluator.matchLeaves.returns(true);

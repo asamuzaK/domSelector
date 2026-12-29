@@ -2661,6 +2661,8 @@ describe('domSelector regression tests', () => {
       ['li ~ li > b', 'a'],
       ['.root li + li > b', 'a'],
       ['.root li ~ li > b', 'a'],
+      ['.root .item + .item > b', 'a'],
+      ['.root .item ~ .item > b', 'a'],
       ['.root [class] > li > b', 'a'],
       ['.root .list:not(i) > li > b', 'a'],
       ['.root ul:has(b) > li > b', 'a'],
@@ -2673,22 +2675,22 @@ describe('domSelector regression tests', () => {
       const nestedHtml = `
       <div class="root">
         <ul class="list">
-          <li>
+          <li class="item">
             ${'<i></i>'.repeat(count)}
             <ul class="list">
-              <li></li>
-              <li>
+              <li class="item"></li>
+              <li class="item">
                 ${'<i></i>'.repeat(count)}
                 <b id="a"></b>
               </li>
-              <li><b></b></li>
+              <li class="item"><b></b></li>
             </ul>
           </li>
-          <li><b id="b"></b></li>
-          <li><b></b></li>
+          <li class="item"><b id="b"></b></li>
+          <li class="item"><b></b></li>
         </ul>
         <ul class="list">
-          <li><b></b></li>
+          <li class="item"><b></b></li>
         </ul>
       </div>`;
 
