@@ -157,33 +157,6 @@ export const isInvalidNode = node => {
 };
 
 /**
- * Validates an AST against the parts of the grammar that css-tree is loose on.
- * The arguments of :is() and :where() are forgiving, so they are skipped.
- * @param {import('css-tree').CssNode} ast - The AST to validate.
- * @param {object} globalObj - The global window object.
- * @returns {void}
- */
-export const validateGrammar = (ast, globalObj) => {
-  cssTreeWalk(ast, {
-    enter(node) {
-      if (
-        node.type === PS_CLASS_SELECTOR &&
-        /^(?:is|where)$/i.test(node.name)
-      ) {
-        return this.skip;
-      }
-      if (isInvalidNode(node)) {
-        throw generateException(
-          `Invalid selector ${cssTreeGenerate(node)}`,
-          SYNTAX_ERR,
-          globalObj
-        );
-      }
-    }
-  });
-};
-
-/**
  * Check if a combinator node is invalid (leading, trailing, or consecutive).
  * @param {string} type - The current node type.
  * @param {string|null} prevType - The previous node type.
