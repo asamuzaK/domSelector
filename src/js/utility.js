@@ -53,9 +53,6 @@ const KEYS_NODE_FOCUSABLE_SVG = new Set([
 ]);
 
 /* regexp */
-const REG_IS_XHTML = /^(?:application\/xhtml\+x|text\/ht)ml$/;
-const REG_IS_XML =
-  /^(?:application\/(?:[\w\-.]+\+)?|image\/[\w\-.]+\+|text\/)xml$/;
 const REG_EXACT_ID_ATTRIBUTE =
   /^\[id="([A-Za-z]\w*(?:-(?:\w*|\u00AB\w+\u00BB))*)"\]$/;
 const REG_SIMPLE_ATTRIBUTE = /^\[([a-z][a-z\d_-]*)\]$/;
@@ -374,120 +371,6 @@ export const getAutoDirectionality = (node, getHostDir) => {
     }
   }
   return getContainedTextDirectionality(nodes, getHostDir);
-};
-
-/**
- * Get directionality of a node.
- * @see https://html.spec.whatwg.org/multipage/dom.html#the-directionality
- * @param {Element} node - The Element node.
- * @param {WeakMap<Element, string>} [dirCache] - Cache for directionality.
- * @returns {string|null} - 'ltr' or 'rtl'.
- */
-export const getDirectionality = (node, dirCache = new WeakMap()) => {
-  if (!node?.nodeType) {
-    throw new TypeError(`Unexpected type ${getType(node)}`);
-  }
-  if (node.nodeType !== ELEMENT_NODE) {
-    return null;
-  }
-  if (dirCache.has(node)) {
-    return dirCache.get(node);
-  }
-  const { dir, localName, parentNode } = node;
-  let result;
-  if (dir === 'ltr' || dir === 'rtl') {
-    result = dir;
-  } else if (dir === 'auto' || localName === 'bdi') {
-    result = getAutoDirectionality(node, host =>
-      getDirectionality(host, dirCache)
-    );
-  } else if (localName !== 'input' || node.type !== 'tel') {
-    // For the top nodes of a shadow tree, it is the shadow host that counts.
-    const parent = parentNode?.host ?? parentNode;
-    if (parent) {
-      result = getDirectionality(parent, dirCache);
-    }
-  }
-  result ??= 'ltr';
-  dirCache.set(node, result);
-  return result;
-};
-
-/**
- * Get language attribute of a node.
- * @param {Element} node - The Element node.
- * @param {WeakMap<Element, string>} [langCache] - Cache for language attributes.
- * @returns {string|null} - Language attribute value.
- */
-export const getLanguageAttribute = (node, langCache = new WeakMap()) => {
-  if (!node?.nodeType) {
-    throw new TypeError(`Unexpected type ${getType(node)}`);
-  }
-  if (node.nodeType !== ELEMENT_NODE) {
-    return null;
-  }
-  if (langCache.has(node)) {
-    return langCache.get(node);
-  }
-  const { contentType } = node.ownerDocument;
-  const isHtml = REG_IS_XHTML.test(contentType);
-  const isXml = REG_IS_XML.test(contentType);
-  let isShadow = false;
-  let result;
-  const visited = [];
-  // Traverse up from the current node to the root.
-  let current = node;
-  while (current) {
-    if (current.nodeType === ELEMENT_NODE && langCache.has(current)) {
-      result = langCache.get(current);
-      break;
-    }
-    if (current.nodeType === ELEMENT_NODE) {
-      visited.push(current);
-    }
-    // Check if the current node is an element.
-    switch (current.nodeType) {
-      case ELEMENT_NODE: {
-        // Check for and return the language attribute if present.
-        if (isHtml && current.hasAttribute('lang')) {
-          result = current.getAttribute('lang');
-        } else if (isXml && current.hasAttribute('xml:lang')) {
-          result = current.getAttribute('xml:lang');
-        }
-        break;
-      }
-      case DOCUMENT_FRAGMENT_NODE: {
-        // Continue traversal if the current node is a shadow root.
-        if (current.host) {
-          isShadow = true;
-        }
-        break;
-      }
-      case DOCUMENT_NODE:
-      default: {
-        // Stop if we reach the root document node.
-        result = null;
-      }
-    }
-    if (result !== undefined) {
-      break;
-    }
-    if (isShadow) {
-      current = current.host;
-      isShadow = false;
-    } else if (current.parentNode) {
-      current = current.parentNode;
-    } else {
-      break;
-    }
-  }
-  if (result === undefined) {
-    result = null;
-  }
-  for (const visitedNode of visited) {
-    langCache.set(visitedNode, result);
-  }
-  return result;
 };
 
 /**
