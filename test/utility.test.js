@@ -87,6 +87,16 @@ describe('utility functions', () => {
     });
   });
 
+  describe('convert ASCII letters to lowercase', () => {
+    const func = util.toASCIILowerCase;
+
+    it('should convert only ASCII letters', () => {
+      assert.strictEqual(func('Foo BAR-Z1'), 'foo bar-z1');
+      assert.strictEqual(func('\u00C9a\u0130B\u212A'), '\u00C9a\u0130b\u212A');
+      assert.strictEqual(func(''), '');
+    });
+  });
+
   describe('stringify value', () => {
     const func = util.stringifyValue;
 
