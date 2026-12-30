@@ -1347,7 +1347,56 @@ describe('nwsapi', () => {
         const div = document.createElement('div');
         div.setAttribute('data-test', ' ');
         const res = api.match('[data-test~=""]', div);
-        assert.strictEqual(typeof res, 'boolean', 'returns boolean result');
+        assert.strictEqual(res, false, 'an empty word never matches');
+      });
+
+      it('should not match an empty value except with = and |=', () => {
+        const items = [
+          ['=', [true, false]],
+          ['|=', [true, true]],
+          ['~=', [false, false]],
+          ['^=', [false, false]],
+          ['$=', [false, false]],
+          ['*=', [false, false]]
+        ];
+        const empty = document.createElement('div');
+        empty.setAttribute('data-test', '');
+        const hyphen = document.createElement('div');
+        hyphen.setAttribute('data-test', '-x');
+        const missing = document.createElement('div');
+        for (const [operator, expected] of items) {
+          for (const flag of ['', ' i']) {
+            const selector = `[data-test${operator}""${flag}]`;
+            assert.deepEqual(
+              [empty, hyphen].map(node => api.match(selector, node)),
+              expected,
+              selector
+            );
+            assert.strictEqual(
+              api.match(selector, missing),
+              false,
+              `${selector} without the attribute`
+            );
+          }
+        }
+      });
+
+      it('should not read a missing attribute as "null"', () => {
+        const div = document.createElement('div');
+        const items = [
+          '[title="null"]',
+          '[title~="null"]',
+          '[title^="n"]',
+          '[title$="l"]',
+          '[title*="ul"]',
+          '[lang="NULL"]'
+        ];
+        for (const selector of items) {
+          assert.strictEqual(api.match(selector, div), false, selector);
+        }
+        assert.strictEqual(api.match(':not([title*="l"])', div), true, 'not');
+        div.setAttribute('title', 'null');
+        assert.strictEqual(api.match('[title="null"]', div), true, 'value');
       });
 
       it('should convert non-string selector inputs via toString()', () => {
