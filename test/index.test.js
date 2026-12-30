@@ -5144,7 +5144,6 @@ describe('patched JSDOM', () => {
       assert.deepEqual(resB, [ul1], 'resB');
       li2.classList.remove('li');
       assert.deepEqual(li2.matches('#li.li'), false, 'li2 unmatches');
-      console.log('ul:has(#li.li) after');
       const resC = document.querySelectorAll('ul:has(#li.li)');
       assert.deepEqual(resC, [], 'resC');
     });
