@@ -102,6 +102,15 @@ export const generateException = (msg, name, globalObject = globalThis) => {
 };
 
 /**
+ * Converts ASCII letters to lowercase and leaves other letters as they are.
+ * @see https://infra.spec.whatwg.org/#ascii-lowercase
+ * @param {string} value - The value to convert.
+ * @returns {string} The converted value.
+ */
+export const toASCIILowerCase = value =>
+  value.replace(/[A-Z]+/g, letters => letters.toLowerCase());
+
+/**
  * Stringify a value.
  * @param {unknown} value - The value to stringify.
  * @param {object} [globalObject] - The global object (e.g., Window).

@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, it } from 'mocha';
 
 /* test */
 import * as matcher from '../src/js/matcher.js';
+import { parseSelector } from '../src/js/parser.js';
 import {
   ATTR_SELECTOR,
   IDENT,
@@ -2855,6 +2856,32 @@ describe('matcher', () => {
       parent.appendChild(node);
       const res = func(ast, node);
       assert.strictEqual(res, false, 'result');
+    });
+
+    it('should compare only ASCII letters case-insensitively', () => {
+      const items = [
+        // [selector, value, expected]
+        ['[title="\u00E9A" i]', '\u00E9a', true],
+        ['[title="\u00E9a" i]', '\u00C9a', false],
+        ['[title~="\u00C9" i]', 'a \u00E9', false],
+        ['[title|="\u00C9" i]', '\u00E9-a', false],
+        ['[title^="\u00C9" i]', '\u00E9a', false],
+        ['[title$="\u00C9" i]', 'a\u00E9', false],
+        ['[title*="\u00C9" i]', 'a\u00E9a', false],
+        ['[title="k" i]', '\u212A', false],
+        ['[*|title="\u00C9" i]', '\u00E9', false]
+      ];
+      const node = document.createElement('div');
+      document.getElementById('div0').appendChild(node);
+      for (const [selector, value, expected] of items) {
+        const ast = parseSelector(selector).children.first.children.first;
+        node.setAttribute('title', value);
+        assert.strictEqual(func(ast, node), expected, `${selector} ${value}`);
+      }
+      node.setAttribute('type', '\u00E9A');
+      const ast =
+        parseSelector('[type="\u00C9a"]').children.first.children.first;
+      assert.strictEqual(func(ast, node), false, 'type');
     });
 
     it('should match attribute value in XML with flag i', () => {

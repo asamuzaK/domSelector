@@ -11,7 +11,8 @@ import {
   isContentEditable,
   isHTMLElement,
   isInDisabledFieldset,
-  isNamespaceDeclared
+  isNamespaceDeclared,
+  toASCIILowerCase
 } from './utility.js';
 
 /* constants */
@@ -431,7 +432,7 @@ export const matchAttributeSelector = (
       attrValue = astStringValue;
     }
     if (caseInsensitive && typeof attrValue === 'string') {
-      attrValue = attrValue.toLowerCase();
+      attrValue = toASCIILowerCase(attrValue);
     }
     meta.cachedAttrValue = attrValue;
     if (astMatcher === '~=' && attrValue && typeof attrValue === 'string') {
@@ -453,7 +454,7 @@ export const matchAttributeSelector = (
       let itemValue = item.value;
       if (caseInsensitive) {
         itemName = itemName.toLowerCase();
-        itemValue = itemValue.toLowerCase();
+        itemValue = toASCIILowerCase(itemValue);
       }
       const colonIdx = itemName.indexOf(':');
       switch (astPrefix) {
@@ -531,7 +532,9 @@ export const matchAttributeSelector = (
         isMatch = true;
       }
       if (isMatch) {
-        attrValues.add(caseInsensitive ? item.value.toLowerCase() : item.value);
+        attrValues.add(
+          caseInsensitive ? toASCIILowerCase(item.value) : item.value
+        );
       } else if (colonIdx > -1) {
         const itemLocalName = origName
           .substring(colonIdx + 1)
@@ -547,7 +550,7 @@ export const matchAttributeSelector = (
         }
         if (isLocalMatch) {
           attrValues.add(
-            caseInsensitive ? item.value.toLowerCase() : item.value
+            caseInsensitive ? toASCIILowerCase(item.value) : item.value
           );
         }
       }
