@@ -272,10 +272,10 @@ export class Finder extends Evaluator {
    * @private
    * @param {import('./processor.js').ProcessedBranch} twig - The twig object containing leaves.
    * @param {string} targetType - The target type.
-   * @param {StrategyOptions} [opt] - The strategy options.
+   * @param {StrategyOptions} opt - The strategy options.
    * @returns {object} Result object with nodes and flags.
    */
-  #findEntryNodes(twig, targetType, opt = {}) {
+  #findEntryNodes(twig, targetType, opt) {
     const { leaves } = twig;
     const [leaf] = leaves;
     const filterLeaves = this.getFilterLeaves(leaves);
@@ -353,12 +353,12 @@ export class Finder extends Evaluator {
    * @private
    * @param {import('./processor.js').ProcessedBranch} twig - The twig object containing leaves.
    * @param {string} targetType - The target type.
-   * @param {StrategyOptions} [opt] - The strategy options.
+   * @param {StrategyOptions} opt - The strategy options.
    * @returns {object} Result object with nodes and flags.
    */
-  #findEntryNodesForId(twig, targetType, opt = {}) {
+  #findEntryNodesForId(twig, targetType, opt) {
     const { leaves } = twig;
-    const { complex, precede, filterLeaves = [] } = opt;
+    const { complex, precede, filterLeaves } = opt;
     const compound = filterLeaves.length > 0;
     const earlyResult = this.findSelfOrLinealTarget(
       leaves,
@@ -398,11 +398,11 @@ export class Finder extends Evaluator {
    * @private
    * @param {Array<import('css-tree').CssNode>} leaves - The AST leaves.
    * @param {string} targetType - The target type.
-   * @param {StrategyOptions} [opt] - The strategy options.
+   * @param {StrategyOptions} opt - The strategy options.
    * @returns {object} Result object with nodes and flags.
    */
-  #findEntryNodesForClass(leaves, targetType, opt = {}) {
-    const { complex, precede, filterLeaves = [] } = opt;
+  #findEntryNodesForClass(leaves, targetType, opt) {
+    const { complex, precede, filterLeaves } = opt;
     const compound = filterLeaves.length > 0;
     const earlyResult = this.findSelfOrLinealTarget(
       leaves,
@@ -432,11 +432,11 @@ export class Finder extends Evaluator {
    * @private
    * @param {Array<import('css-tree').CssNode>} leaves - The AST leaves.
    * @param {string} targetType - The target type.
-   * @param {StrategyOptions} [opt] - The strategy options.
+   * @param {StrategyOptions} opt - The strategy options.
    * @returns {object} Result object with nodes and flags.
    */
-  #findEntryNodesForType(leaves, targetType, opt = {}) {
-    const { complex, precede, filterLeaves = [] } = opt;
+  #findEntryNodesForType(leaves, targetType, opt) {
+    const { complex, precede, filterLeaves } = opt;
     const compound = filterLeaves.length > 0;
     const earlyResult = this.findSelfOrLinealTarget(
       leaves,
@@ -470,10 +470,10 @@ export class Finder extends Evaluator {
    * @param {StrategyOptions} [opt] - The strategy options.
    * @returns {object} Result object with nodes and flags.
    */
-  #findEntryNodesForOther(twig, targetType, opt = {}) {
+  #findEntryNodesForOther(twig, targetType, opt) {
     const { leaves } = twig;
     const [leaf] = leaves;
-    const { complex, precede, filterLeaves = [] } = opt;
+    const { complex, precede, filterLeaves } = opt;
     const compound = filterLeaves.length > 0;
     if (targetType !== TARGET_LINEAL && /host(?:-context)?/.test(leaf.name)) {
       let shadowRoot = null;

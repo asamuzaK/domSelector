@@ -43,8 +43,9 @@ export class Mapper {
     let ast = null;
     let invalidate = false;
     let selectorAST = null;
-    // Check cache. The cached item is an LRU cache bounded by the finder's `documentCacheSize`, so that repeatedly
-    // querying distinct selectors on a live document does not grow the cache without limits.
+    // Check cache. The cached item is an LRU cache bounded by the finder's
+    // `documentCacheSize`, so that repeatedly querying distinct selectors on a
+    // live document does not grow the cache without limits.
     if (ctx.documentCache.has(ctx.document)) {
       const cachedItem = ctx.documentCache.get(ctx.document);
       const item = cachedItem.get(selector);
@@ -87,8 +88,9 @@ export class Mapper {
     // Process branches.
     const processed = this.#processor.process(branches, selector);
     ast = processed.ast;
-    // Store in cache. The cached item is an LRU cache bounded by the finder's `documentCacheSize`, so that
-    // repeatedly querying distinct selectors on a live document does not grow the cache without limits.
+    // Store in cache. The cached item is an LRU cache bounded by the finder's
+    // `documentCacheSize`, so that repeatedly querying distinct selectors on a
+    // live document does not grow the cache without limits.
     let cachedItem;
     if (ctx.documentCache.has(ctx.document)) {
       cachedItem = ctx.documentCache.get(ctx.document);
