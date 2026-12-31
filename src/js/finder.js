@@ -150,9 +150,7 @@ export class Finder extends Evaluator {
           }
         } else if (targetType === TARGET_ALL) {
           if (nodes.size) {
-            for (const node of entryNodes) {
-              nodes.add(node);
-            }
+            nodes = nodes.union(entryNodes);
           } else {
             nodes = new Set(entryNodes);
           }
@@ -164,9 +162,7 @@ export class Finder extends Evaluator {
       } else if (targetType === TARGET_ALL) {
         const newNodes = this.processComplexBranchAll(branch, entryNodes, dir);
         if (nodes.size) {
-          for (const newNode of newNodes) {
-            nodes.add(newNode);
-          }
+          nodes = nodes.union(newNodes);
         } else {
           nodes = newNodes;
         }
