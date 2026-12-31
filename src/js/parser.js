@@ -8,6 +8,7 @@ import cssTreeWalk from 'css-tree/walker';
 import cssTreeConvertor from 'css-tree/convertor';
 import { clone as cssTreeClone } from 'css-tree/utils';
 import cssTreeGenerate from 'css-tree/generator';
+import { isInvalidNode } from './selector.js';
 import { stringifyValue } from './utility.js';
 
 /* constants */
@@ -243,10 +244,25 @@ export const walkAST = (ast = {}, toObject = false, callback = null) => {
     hasStatePseudoClass: false,
     hasUnsupportedPseudoClass: false
   };
+  // The arguments of :is() and :where() are forgiving, invalid nodes are allowed.
+  let forgivingDepth = 0;
+  const isForgiving = ({ name, type }) =>
+    type === PS_CLASS_SELECTOR && /^(?:is|where)$/i.test(name);
   const opt = {
     enter(node) {
       if (typeof callback === 'function') {
         callback(node);
+      }
+      // Only for a whole selector, nested parts are already checked with it.
+      if (toObject) {
+        if (isForgiving(node)) {
+          forgivingDepth++;
+        } else if (!forgivingDepth && isInvalidNode(node)) {
+          throw new DOMException(
+            `Invalid selector ${cssTreeGenerate(node)}`,
+            SYNTAX_ERR
+          );
+        }
       }
       switch (node.type) {
         case CLASS_SELECTOR: {
@@ -322,6 +338,11 @@ export const walkAST = (ast = {}, toObject = false, callback = null) => {
           break;
         }
         default:
+      }
+    },
+    leave(node) {
+      if (toObject && isForgiving(node)) {
+        forgivingDepth--;
       }
     }
   };

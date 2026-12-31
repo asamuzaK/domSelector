@@ -37,24 +37,14 @@ const NOT_ENOUGH_ARGS = 'Not enough arguments';
 const SEL_INVALID = ' is not a valid selector';
 
 /* fast maps */
-const ATTR_STD_OPS = Object.freeze(
-  Object.assign(Object.create(null), {
-    '=': 1,
-    '^=': 1,
-    '$=': 1,
-    '|=': 1,
-    '*=': 1,
-    '~=': 1
-  })
-);
 const OPERATORS = Object.freeze(
   Object.assign(Object.create(null), {
-    '=': { p1: '^', p2: '$', p3: 'true' },
-    '^=': { p1: '^', p2: '', p3: 'true' },
-    '$=': { p1: '', p2: '$', p3: 'true' },
-    '*=': { p1: '', p2: '', p3: 'true' },
-    '|=': { p1: '^', p2: '(-|$)', p3: 'true' },
-    '~=': { p1: '(^|\\s)', p2: '(\\s|$)', p3: 'true' }
+    '=': { p1: '^', p2: '$' },
+    '^=': { p1: '^', p2: '' },
+    '$=': { p1: '', p2: '$' },
+    '*=': { p1: '', p2: '' },
+    '|=': { p1: '^', p2: '(-|$)' },
+    '~=': { p1: '(^|\\s)', p2: '(\\s|$)' }
   })
 );
 const METHOD = Object.freeze(
@@ -801,34 +791,24 @@ export class Nwsapi {
     const name = match[1];
     let expr = name.split(':');
     expr = expr.length === 2 ? expr[1] : expr[0];
-    let test;
-    if (match[2]) {
-      test = OPERATORS[match[2]];
-    }
+    const test = OPERATORS[match[2]];
     if (match[4] === '') {
-      if (match[2] === '~=') {
-        test = { p1: '^\\s', p2: '+$', p3: 'true' };
-      } else if (match[2] in ATTR_STD_OPS && match[2] !== '~=') {
-        test = { p1: '^', p2: '$', p3: 'true' };
-      }
-    } else {
-      if (match[2] === '~=' && match[4].includes(' ')) {
+      // An empty value never matches, except with `=` and `|=`.
+      if (match[2] !== '=' && match[2] !== '|=') {
         return { source: `if(false){${source}}`, selector: match.pop() };
-      } else if (match[4]) {
-        match[4] = match[4].replace(REX.regExpChar, '\\$&');
       }
+    } else if (match[2] === '~=' && match[4].includes(' ')) {
+      return { source: `if(false){${source}}`, selector: match.pop() };
+    } else if (match[4]) {
+      match[4] = match[4].replace(REX.regExpChar, '\\$&');
     }
     const type =
       match[5] === 'i' || (this.#htmlDoc && HTML_TABLE[expr.toLowerCase()])
         ? 'i'
         : '';
-    let attrCheck = '';
-    if (!match[2]) {
-      attrCheck = `e.hasAttribute&&e.hasAttribute("${name}")`;
-    } else if (!match[4] && ATTR_STD_OPS[match[2]] && match[2] !== '~=') {
-      attrCheck = `e.getAttribute&&e.getAttribute("${name}")===""`;
-    } else {
-      attrCheck = `(/${test.p1}${match[4]}${test.p2}/${type}).test(e.getAttribute&&e.getAttribute("${name}"))===${test.p3}`;
+    let attrCheck = `e.hasAttribute&&e.hasAttribute("${name}")`;
+    if (match[2]) {
+      attrCheck += `&&(/${test.p1}${match[4]}${test.p2}/${type}).test(e.getAttribute("${name}"))`;
     }
     return {
       source: `if(${attrCheck}){${source}}`,

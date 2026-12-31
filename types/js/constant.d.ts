@@ -85,7 +85,6 @@ export declare const INPUT_CHECK: Array<string>;
 export declare const INPUT_DATE: Array<string>;
 export declare const INPUT_TEXT: Array<string>;
 export declare const INPUT_EDIT: Array<string>;
-export declare const INPUT_LTR: Array<string>;
 export declare const ATTR_VALUE_I: Array<string>;
 export declare const KEYS_LOGICAL: Set<string>;
 export declare const KEYS_PS_CLASS_SUPPORTED: Set<string>;

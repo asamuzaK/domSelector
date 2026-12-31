@@ -42,7 +42,7 @@ export class SelectorProcessor {
    * Processes selector branches into the internal AST.
    * @param {Array<Array<import('css-tree').CssNode>>} branches - The raw selector branches.
    * @param {string} selector - The original CSS selector string.
-   * @returns {{ast: Array<ProcessedASTNode>, descendant: boolean, invalidate?: boolean}} An object containing the ast, a descendant flag, and an optional invalidate flag.
+   * @returns {{ast: Array<ProcessedASTNode>, descendant: boolean, invalidate?: boolean}} Processed AST result and metadata.
    */
   process(branches, selector) {
     let descendant = false;

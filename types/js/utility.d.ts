@@ -1,6 +1,7 @@
 export declare const getType: (o: object) => string;
 export declare const verifyArray: (arr: any[], type: string) => any[];
 export declare const generateException: (msg: string, name: string, globalObject?: object) => DOMException;
+export declare const toASCIILowerCase: (value: string) => string;
 export declare const stringifyValue: (value: unknown, globalObject?: object) => string;
 export declare const resolveContent: (node: Document | DocumentFragment | Element) => Array<Document | DocumentFragment | Element | boolean>;
 export declare const traverseNode: (node: Element, walker: TreeWalker, force?: boolean) => Element | null;
@@ -9,9 +10,9 @@ export declare const isCustomElement: (node: Element, { formAssociated, window }
     formAssociated?: boolean;
     window?: Window;
 }) => boolean;
-export declare const getSlottedTextContent: (node: Element) => string | null;
-export declare const getDirectionality: (node: Element, dirCache?: WeakMap<Element, string>) => string | null;
-export declare const getLanguageAttribute: (node: Element, langCache?: WeakMap<Element, string>) => string | null;
+export declare const getTextDirectionality: (text: string) => string | null;
+export declare const getContainedTextDirectionality: (nodes: Iterable<Node>, getHostDir: (host: Element) => string) => string | null;
+export declare const getAutoDirectionality: (node: Element, getHostDir: (host: Element) => string) => string | null;
 export declare const isContentEditable: (node: Element) => boolean;
 export declare const isInDisabledFieldset: (node: Element) => boolean;
 export declare const isBarredFromConstraintValidation: (node: Element) => boolean;

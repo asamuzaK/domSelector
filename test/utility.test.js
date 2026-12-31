@@ -87,6 +87,16 @@ describe('utility functions', () => {
     });
   });
 
+  describe('convert ASCII letters to lowercase', () => {
+    const func = util.toASCIILowerCase;
+
+    it('should convert only ASCII letters', () => {
+      assert.strictEqual(func('Foo BAR-Z1'), 'foo bar-z1');
+      assert.strictEqual(func('\u00C9a\u0130B\u212A'), '\u00C9a\u0130b\u212A');
+      assert.strictEqual(func(''), '');
+    });
+  });
+
   describe('stringify value', () => {
     const func = util.stringifyValue;
 
@@ -648,775 +658,149 @@ describe('utility functions', () => {
     });
   });
 
-  describe('get slotted text content', () => {
-    const func = util.getSlottedTextContent;
+  describe('get text directionality', () => {
+    const func = util.getTextDirectionality;
 
-    it('should throw TypeError when node argument is undefined', () => {
-      assert.throws(() => func(), TypeError, 'Unexpected type Undefined');
+    it('should return null for empty or neutral text', () => {
+      assert.strictEqual(func(''), null, 'empty string');
+      assert.strictEqual(func('123 !@#'), null, 'digits and punctuation');
     });
 
-    it('should throw TypeError when node argument is a string', () => {
-      assert.throws(() => func('foo'), TypeError, 'Unexpected type String');
+    it('should return ltr for first strong LTR character', () => {
+      assert.strictEqual(func('123 abc \u05d0'), 'ltr', 'latin before hebrew');
     });
 
-    it('should return null for standard div without slot', () => {
-      const html = '<div id="foo" name="bar">Foo</div>';
-      const container = document.getElementById('div0');
-      container.innerHTML = html;
-      const node = document.getElementById('foo');
-      const res = func(node);
-      assert.deepEqual(res, null, 'result');
-    });
-
-    it('should return default slot text in light DOM element', () => {
-      const html = `
-      <div>
-        <slot id="foo" name="bar">Foo</slot>
-      </div>
-      `;
-      const container = document.getElementById('div0');
-      container.innerHTML = html;
-      const node = document.getElementById('foo');
-      const res = func(node);
-      assert.strictEqual(res, 'Foo', 'result');
-    });
-
-    it('should return empty string when slot content is empty', () => {
-      const html = `
-      <template id="template">
-        <div>
-          <slot id="foo" name="bar"></slot>
-        </div>
-      </template>
-      <my-element id="baz">
-        <span id="qux" slot="quux">Qux</span>
-      </my-element>
-      `;
-      const container = document.getElementById('div0');
-      container.innerHTML = html;
-      class MyElement extends window.HTMLElement {
-        constructor() {
-          super();
-          const shadowRoot = this.attachShadow({ mode: 'open' });
-          const template = document.getElementById('template');
-          shadowRoot.appendChild(template.content.cloneNode(true));
-        }
-      }
-      window.customElements.define('my-element', MyElement);
-      const host = document.getElementById('baz');
-      const node = host.shadowRoot.getElementById('foo');
-      const res = func(node);
-      assert.strictEqual(res, '', 'result');
-    });
-
-    it('should return fallback text when slot is unassigned', () => {
-      const html = `
-      <template id="template">
-        <div>
-          <slot id="foo" name="bar">Foo</slot>
-        </div>
-      </template>
-      <my-element id="baz">
-        <span id="qux" slot="quux">Qux</span>
-      </my-element>
-      `;
-      const container = document.getElementById('div0');
-      container.innerHTML = html;
-      class MyElement extends window.HTMLElement {
-        constructor() {
-          super();
-          const shadowRoot = this.attachShadow({ mode: 'open' });
-          const template = document.getElementById('template');
-          shadowRoot.appendChild(template.content.cloneNode(true));
-        }
-      }
-      window.customElements.define('my-element', MyElement);
-      const host = document.getElementById('baz');
-      const node = host.shadowRoot.getElementById('foo');
-      const res = func(node);
-      assert.strictEqual(res, 'Foo', 'result');
-    });
-
-    it('should return assigned element text in shadow slot', () => {
-      const html = `
-      <template id="template">
-        <div>
-          <slot id="foo" name="bar">Foo</slot>
-        </div>
-      </template>
-      <my-element id="baz">
-        <span id="qux" slot="bar">
-          Qux
-        </span>
-      </my-element>
-      `;
-      const container = document.getElementById('div0');
-      container.innerHTML = html;
-      class MyElement extends window.HTMLElement {
-        constructor() {
-          super();
-          const shadowRoot = this.attachShadow({ mode: 'open' });
-          const template = document.getElementById('template');
-          shadowRoot.appendChild(template.content.cloneNode(true));
-        }
-      }
-      window.customElements.define('my-element', MyElement);
-      const host = document.getElementById('baz');
-      const node = host.shadowRoot.getElementById('foo');
-      const res = func(node);
-      assert.strictEqual(res, 'Qux', 'result');
+    it('should return rtl for first strong R or AL character', () => {
+      assert.strictEqual(func('123 \u05d0 abc'), 'rtl', 'hebrew (R)');
+      assert.strictEqual(func('123 \u0627 abc'), 'rtl', 'arabic (AL)');
     });
   });
 
-  describe('get directionality of node', () => {
-    const func = util.getDirectionality;
+  describe('get contained text directionality', () => {
+    const func = util.getContainedTextDirectionality;
 
-    it('should throw TypeError when node argument is undefined', () => {
-      assert.throws(() => func(), TypeError, 'Unexpected type Undefined');
-    });
-
-    it('should throw TypeError when node argument is a string', () => {
-      assert.throws(() => func('foo'), TypeError, 'Unexpected type String');
-    });
-
-    it('should return null when evaluating Document node', () => {
-      const res = func(document);
-      assert.deepEqual(res, null, 'result');
-    });
-
-    it('should resolve directionality for dir=ltr attribute', () => {
-      const node = document.createElement('div');
-      node.dir = 'ltr';
-      const parent = document.getElementById('div0');
-      parent.appendChild(node);
-      const res = func(node);
-      assert.strictEqual(res, 'ltr', 'result');
-    });
-
-    it('should normalize uppercase DIR=LTR attribute to ltr', () => {
-      const node = document.createElement('div');
-      node.dir = 'LTR';
-      const parent = document.getElementById('div0');
-      parent.appendChild(node);
-      const res = func(node);
-      assert.strictEqual(res, 'ltr', 'result');
-    });
-
-    it('should resolve directionality for dir=rtl attribute', () => {
-      const node = document.createElement('div');
-      node.dir = 'rtl';
-      const parent = document.getElementById('div0');
-      parent.appendChild(node);
-      const res = func(node);
-      assert.strictEqual(res, 'rtl', 'result');
-    });
-
-    it('should normalize uppercase DIR=RTL attribute to rtl', () => {
-      const node = document.createElement('div');
-      node.dir = 'RTL';
-      const parent = document.getElementById('div0');
-      parent.appendChild(node);
-      const res = func(node);
-      assert.strictEqual(res, 'rtl', 'result');
-    });
-
-    it('should evaluate dir=auto on textarea with LTR value', () => {
-      const node = document.createElement('textarea');
-      node.dir = 'auto';
-      node.value = 'foo';
-      const parent = document.getElementById('div0');
-      parent.appendChild(node);
-      const res = func(node);
-      assert.strictEqual(res, 'ltr', 'result');
-    });
-
-    it('should normalize uppercase DIR=AUTO on textarea', () => {
-      const node = document.createElement('textarea');
-      node.dir = 'AUTO';
-      node.value = 'foo';
-      const parent = document.getElementById('div0');
-      parent.appendChild(node);
-      const res = func(node);
-      assert.strictEqual(res, 'ltr', 'result');
-    });
-
-    it('should evaluate dir=auto on textarea with RTL value', () => {
-      const node = document.createElement('textarea');
-      node.dir = 'auto';
-      node.value = '\u05EA';
-      const parent = document.getElementById('div0');
-      parent.appendChild(node);
-      const res = func(node);
-      assert.strictEqual(res, 'rtl', 'result');
-    });
-
-    it('should default empty dir=auto textarea element to ltr', () => {
-      const node = document.createElement('textarea');
-      node.dir = 'auto';
-      const parent = document.getElementById('div0');
-      parent.appendChild(node);
-      const res = func(node);
-      assert.strictEqual(res, 'ltr', 'result');
-    });
-
-    it('should evaluate dir=auto on text input with LTR value', () => {
-      const node = document.createElement('input');
-      node.type = 'text';
-      node.dir = 'auto';
-      node.value = 'foo';
-      const parent = document.getElementById('div0');
-      parent.appendChild(node);
-      const res = func(node);
-      assert.strictEqual(res, 'ltr', 'result');
-    });
-
-    it('should evaluate dir=auto on text input with RTL value', () => {
-      const node = document.createElement('input');
-      node.type = 'text';
-      node.dir = 'auto';
-      node.value = '\u05EA';
-      const parent = document.getElementById('div0');
-      parent.appendChild(node);
-      const res = func(node);
-      assert.strictEqual(res, 'rtl', 'result');
-    });
-
-    it('should default empty dir=auto text input element to ltr', () => {
-      const node = document.createElement('input');
-      node.type = 'text';
-      node.dir = 'auto';
-      const parent = document.getElementById('div0');
-      parent.appendChild(node);
-      const res = func(node);
-      assert.strictEqual(res, 'ltr', 'result');
-    });
-
-    it('should evaluate dir=auto on general input with text', () => {
-      const node = document.createElement('input');
-      node.dir = 'auto';
-      node.value = 'foo';
-      const parent = document.getElementById('div0');
-      parent.appendChild(node);
-      const res = func(node);
-      assert.strictEqual(res, 'ltr', 'result');
-    });
-
-    it('should resolve slot dir=auto directionality in shadow', () => {
-      const html = `
-      <template id="template">
-        <div>
-          <slot id="foo" name="bar" dir="auto">Foo</slot>
-        </div>
-      </template>
-      <my-element id="baz">
-        <span id="qux" slot="bar">Qux</span>
-      </my-element>
-      `;
-      const container = document.getElementById('div0');
-      container.innerHTML = html;
-      class MyElement extends window.HTMLElement {
-        constructor() {
-          super();
-          const shadowRoot = this.attachShadow({ mode: 'open' });
-          const template = document.getElementById('template');
-          shadowRoot.appendChild(template.content.cloneNode(true));
-        }
-      }
-      window.customElements.define('my-element', MyElement);
-      const host = document.getElementById('baz');
-      const node = host.shadowRoot.getElementById('foo');
-      const res = func(node);
-      assert.strictEqual(res, 'ltr', 'result');
-    });
-
-    it('should resolve container dir=auto directionality', () => {
-      const html = `
-      <template id="template">
-        <div id="foobar" dir="auto">
-          <slot id="foo" name="bar">Foo</slot>
-        </div>
-      </template>
-      <my-element id="baz">
-        <span id="qux" slot="bar">Qux</span>
-      </my-element>
-      `;
-      const container = document.getElementById('div0');
-      container.innerHTML = html;
-      class MyElement extends window.HTMLElement {
-        constructor() {
-          super();
-          const shadowRoot = this.attachShadow({ mode: 'open' });
-          const template = document.getElementById('template');
-          shadowRoot.appendChild(template.content.cloneNode(true));
-        }
-      }
-      window.customElements.define('my-element', MyElement);
-      const host = document.getElementById('baz');
-      const node = host.shadowRoot.getElementById('foobar');
-      const res = func(node);
-      assert.strictEqual(res, 'ltr', 'result');
-    });
-
-    it('should ignore style and paragraph tags in dir=auto', () => {
-      const html = `
-      <template id="template">
-        <div id="foobar" dir="auto">
-          <style></style>
-          <p id="quux" dir="auto">Quux</p>
-          <slot id="foo" name="bar">Foo</slot>
-        </div>
-      </template>
-      <my-element id="baz">
-        <span id="qux" slot="bar">Qux</span>
-      </my-element>
-      `;
-      const container = document.getElementById('div0');
-      container.innerHTML = html;
-      class MyElement extends window.HTMLElement {
-        constructor() {
-          super();
-          const shadowRoot = this.attachShadow({ mode: 'open' });
-          const template = document.getElementById('template');
-          shadowRoot.appendChild(template.content.cloneNode(true));
-        }
-      }
-      window.customElements.define('my-element', MyElement);
-      const host = document.getElementById('baz');
-      const node = host.shadowRoot.getElementById('foobar');
-      const res = func(node);
-      assert.strictEqual(res, 'ltr', 'result');
-    });
-
-    it('should detect RTL assigned slot content in dir=auto', () => {
-      const html = `
-      <template id="template">
-        <div>
-          <slot id="foo" name="bar" dir="auto">Foo</slot>
-        </div>
-      </template>
-      <my-element id="baz">
-        <span id="qux" slot="bar">${String.fromCodePoint(0x05ea)}</span>
-      </my-element>
-      `;
-      const container = document.getElementById('div0');
-      container.innerHTML = html;
-      class MyElement extends window.HTMLElement {
-        constructor() {
-          super();
-          const shadowRoot = this.attachShadow({ mode: 'open' });
-          const template = document.getElementById('template');
-          shadowRoot.appendChild(template.content.cloneNode(true));
-        }
-      }
-      window.customElements.define('my-element', MyElement);
-      const host = document.getElementById('baz');
-      const node = host.shadowRoot.getElementById('foo');
-      const res = func(node);
-      assert.strictEqual(res, 'rtl', 'result');
-    });
-
-    it('should fallback unassigned slot dir=auto to ltr', () => {
-      const html = `
-      <template id="template">
-        <div>
-          <slot id="foo" name="bar" dir="auto">Foo</slot>
-        </div>
-      </template>
-      <my-element id="baz">
-        <span id="qux" slot="quux">Qux</span>
-      </my-element>
-      `;
-      const container = document.getElementById('div0');
-      container.innerHTML = html;
-      class MyElement extends window.HTMLElement {
-        constructor() {
-          super();
-          const shadowRoot = this.attachShadow({ mode: 'open' });
-          const template = document.getElementById('template');
-          shadowRoot.appendChild(template.content.cloneNode(true));
-        }
-      }
-      window.customElements.define('my-element', MyElement);
-      const host = document.getElementById('baz');
-      const node = host.shadowRoot.getElementById('foo');
-      const res = func(node);
-      assert.strictEqual(res, 'ltr', 'result');
-    });
-
-    it('should evaluate dir=auto on div with LTR content', () => {
-      const node = document.createElement('div');
-      node.dir = 'auto';
-      node.textContent = 'foo';
-      const parent = document.getElementById('div0');
-      parent.appendChild(node);
-      const res = func(node);
-      assert.strictEqual(res, 'ltr', 'result');
-    });
-
-    it('should evaluate dir=auto on div with RTL content', () => {
-      const node = document.createElement('div');
-      node.dir = 'auto';
-      node.textContent = '\u05EA';
-      const parent = document.getElementById('div0');
-      parent.appendChild(node);
-      const res = func(node);
-      assert.strictEqual(res, 'rtl', 'result');
-    });
-
-    it('should default empty dir=auto div element to ltr', () => {
-      const node = document.createElement('div');
-      node.dir = 'auto';
-      const parent = document.getElementById('div0');
-      parent.appendChild(node);
-      const res = func(node);
-      assert.strictEqual(res, 'ltr', 'result');
-    });
-
-    it('should evaluate dir=auto on div inside fragment', () => {
-      const node = document.createElement('div');
-      node.dir = 'auto';
-      const frag = document.createDocumentFragment();
-      frag.appendChild(node);
-      const res = func(node);
-      assert.strictEqual(res, 'ltr', 'result');
-    });
-
-    it('should evaluate dir=auto on detached div element', () => {
-      const node = document.createElement('div');
-      node.dir = 'auto';
-      const res = func(node);
-      assert.strictEqual(res, 'ltr', 'result');
-    });
-
-    it('should auto-detect directionality for bdi with LTR', () => {
-      const node = document.createElement('bdi');
-      node.textContent = 'foo';
-      const parent = document.getElementById('div0');
-      parent.appendChild(node);
-      const res = func(node);
-      assert.strictEqual(res, 'ltr', 'result');
-    });
-
-    it('should auto-detect directionality for bdi with RTL', () => {
-      const node = document.createElement('bdi');
-      node.textContent = '\u05EA';
-      const parent = document.getElementById('div0');
-      parent.appendChild(node);
-      const res = func(node);
-      assert.strictEqual(res, 'rtl', 'result');
-    });
-
-    it('should force ltr directionality for tel input type', () => {
-      const node = document.createElement('input');
-      node.type = 'tel';
-      node.value = '\u05EA';
-      const parent = document.getElementById('div0');
-      parent.appendChild(node);
-      const res = func(node);
-      assert.strictEqual(res, 'ltr', 'result');
-    });
-
-    it('should resolve default ltr directionality for slot', () => {
-      const html = `
-      <template id="template">
-        <div>
-          <slot id="foo" name="bar">Foo</slot>
-        </div>
-      </template>
-      <my-element id="baz">
-        <span id="qux" slot="bar">Qux</span>
-      </my-element>
-      `;
-      const container = document.getElementById('div0');
-      container.innerHTML = html;
-      class MyElement extends window.HTMLElement {
-        constructor() {
-          super();
-          const shadowRoot = this.attachShadow({ mode: 'open' });
-          const template = document.getElementById('template');
-          shadowRoot.appendChild(template.content.cloneNode(true));
-        }
-      }
-      window.customElements.define('my-element', MyElement);
-      const host = document.getElementById('baz');
-      const node = host.shadowRoot.getElementById('foo');
-      const res = func(node);
-      assert.strictEqual(res, 'ltr', 'result');
-    });
-
-    it('should detect RTL directionality from slot text', () => {
-      const html = `
-      <template id="template">
-        <div>
-          <slot id="foo" name="bar">Foo</slot>
-        </div>
-      </template>
-      <my-element id="baz">
-        <span id="qux" slot="bar">${String.fromCodePoint(0x05ea)}</span>
-      </my-element>
-      `;
-      const container = document.getElementById('div0');
-      container.innerHTML = html;
-      class MyElement extends window.HTMLElement {
-        constructor() {
-          super();
-          const shadowRoot = this.attachShadow({ mode: 'open' });
-          const template = document.getElementById('template');
-          shadowRoot.appendChild(template.content.cloneNode(true));
-        }
-      }
-      window.customElements.define('my-element', MyElement);
-      const host = document.getElementById('baz');
-      const node = host.shadowRoot.getElementById('foo');
-      const res = func(node);
-      assert.strictEqual(res, 'rtl', 'result');
-    });
-
-    it('should resolve default ltr for unassigned slot', () => {
-      const html = `
-      <template id="template">
-        <div>
-          <slot id="foo" name="bar">Foo</slot>
-        </div>
-      </template>
-      <my-element id="baz">
-        <span id="qux" slot="quux">Qux</span>
-      </my-element>
-      `;
-      const container = document.getElementById('div0');
-      container.innerHTML = html;
-      class MyElement extends window.HTMLElement {
-        constructor() {
-          super();
-          const shadowRoot = this.attachShadow({ mode: 'open' });
-          const template = document.getElementById('template');
-          shadowRoot.appendChild(template.content.cloneNode(true));
-        }
-      }
-      window.customElements.define('my-element', MyElement);
-      const host = document.getElementById('baz');
-      const node = host.shadowRoot.getElementById('foo');
-      const res = func(node);
-      assert.strictEqual(res, 'ltr', 'result');
-    });
-
-    it('should inherit document ltr directionality for div', () => {
-      const node = document.createElement('div');
-      node.textContent = '\u05EA';
-      const parent = document.getElementById('div0');
-      parent.appendChild(node);
-      const res = func(node);
-      assert.strictEqual(res, 'ltr', 'result');
-    });
-
-    it('should inherit ltr directionality for div in fragment', () => {
-      const node = document.createElement('div');
-      node.textContent = '\u05EA';
-      const frag = document.createDocumentFragment();
-      frag.appendChild(node);
-      const res = func(node);
-      assert.strictEqual(res, 'ltr', 'result');
-    });
-
-    it('should default detached div element to ltr direction', () => {
-      const node = document.createElement('div');
-      node.textContent = '\u05EA';
-      const res = func(node);
-      assert.strictEqual(res, 'ltr', 'result');
-    });
-  });
-
-  describe('getDirectionality (ascendant and slot)', () => {
-    const func = util.getDirectionality;
-
-    it('should inherit directionality from parent element', () => {
-      const parent = document.createElement('div');
-      parent.dir = 'rtl';
-      const child = document.createElement('span');
-      parent.appendChild(child);
-      document.body.appendChild(parent);
-      const res = func(child);
-      assert.strictEqual(res, 'rtl', 'inherited from parent');
-      document.body.removeChild(parent);
-    });
-
-    it('should resolve LTR directionality from assigned slot text', () => {
-      const host = document.createElement('div');
-      const shadow = host.attachShadow({ mode: 'open' });
-      const slot = document.createElement('slot');
-      shadow.appendChild(slot);
-      const child = document.createElement('span');
-      child.textContent = 'hello';
-      host.appendChild(child);
-      document.body.appendChild(host);
-      const res = func(slot);
-      assert.strictEqual(res, 'ltr', 'resolved LTR from slot text');
-      document.body.removeChild(host);
-    });
-
-    it('should resolve RTL directionality from assigned slot text', () => {
-      const host = document.createElement('div');
-      const shadow = host.attachShadow({ mode: 'open' });
-      const slot = document.createElement('slot');
-      shadow.appendChild(slot);
-      const child = document.createElement('span');
-      child.textContent = 'مرحبا';
-      host.appendChild(child);
-      document.body.appendChild(host);
-      const res = func(slot);
-      assert.strictEqual(res, 'rtl', 'resolved RTL from slot text');
-      document.body.removeChild(host);
-    });
-
-    it('should fallback to parent directionality if slot has no text', () => {
-      const parent = document.createElement('div');
-      parent.dir = 'rtl';
-      const slot = document.createElement('slot');
-      parent.appendChild(slot);
-      document.body.appendChild(parent);
-      const res = func(slot);
-      assert.strictEqual(res, 'rtl', 'slot fallback to parent');
-      document.body.removeChild(parent);
-    });
-  });
-
-  describe('get language attribute', () => {
-    const func = util.getLanguageAttribute;
-
-    it('should throw TypeError when node argument is undefined', () => {
-      assert.throws(() => func(), TypeError, 'Unexpected type Undefined');
-    });
-
-    it('should return null when evaluating Document node', () => {
-      const res = func(document);
-      assert.strictEqual(res, null, 'result');
-    });
-
-    it('should return null for element without lang attribute', () => {
-      const node = document.createElement('div');
-      const res = func(node);
-      assert.strictEqual(res, null, 'result');
-    });
-
-    it('should return empty string when lang attribute is empty', () => {
-      const node = document.createElement('div');
-      node.setAttribute('lang', '');
-      const res = func(node);
-      assert.strictEqual(res, '', 'result');
-    });
-
-    it('should return null for child of element without lang', () => {
-      const parent = document.createElement('div');
-      const node = document.createElement('div');
-      parent.appendChild(node);
-      const res = func(node);
-      assert.strictEqual(res, null, 'result');
-    });
-
-    it('should inherit lang attribute value from parent element', () => {
-      const parent = document.createElement('div');
-      parent.setAttribute('lang', 'en');
-      const node = document.createElement('div');
-      parent.appendChild(node);
-      const res = func(node);
-      assert.strictEqual(res, 'en', 'result');
-    });
-
-    it('should resolve xml:lang attribute value in XML document', () => {
-      const src = '<foo id="foo" xml:lang="en"><bar id="bar"/></foo>';
-      const doc = new window.DOMParser().parseFromString(src, 'text/xml');
-      const node = doc.getElementById('bar');
-      const res = func(node);
-      assert.strictEqual(res, 'en', 'result');
-    });
-
-    it('should return null for element in fragment without lang', () => {
-      const frag = document.createDocumentFragment();
-      const node = document.createElement('div');
-      frag.appendChild(node);
-      const res = func(node);
-      assert.strictEqual(res, null, 'result');
-    });
-
-    it('should resolve inherited lang attribute through Shadow DOM', () => {
-      const html = `
-      <div lang='en-US'>
-        <template id="template">
-          <div>
-            <slot id="foo" name="bar">Foo</slot>
-          </div>
-        </template>
-        <my-element id="baz">
-          <span id="qux" slot="foo">Qux</span>
-        </my-element>
-      </div>
-      `;
-      const container = document.getElementById('div0');
-      container.innerHTML = html;
-      class MyElement extends window.HTMLElement {
-        constructor() {
-          super();
-          const shadowRoot = this.attachShadow({ mode: 'open' });
-          const template = document.getElementById('template');
-          shadowRoot.appendChild(template.content.cloneNode(true));
-        }
-      }
-      window.customElements.define('my-element', MyElement);
-      const shadow = document.getElementById('baz');
-      const node = shadow.shadowRoot.getElementById('foo');
-      const res = func(node);
-      assert.strictEqual(res, 'en-US', 'result');
-    });
-
-    it('should return null for XML element lacking xml:lang attr', () => {
-      const xmlDom = `
-      <foo id="foo">
-        <bar id="bar">
-          <baz id="baz"/>
-        </bar>
-      </foo>
-      `;
-      const doc = new window.DOMParser().parseFromString(xmlDom, 'text/xml');
-      const node = doc.createElement('div');
-      const parent = doc.getElementById('baz');
-      parent.appendChild(node);
-      const res = func(node);
-      assert.strictEqual(res, null, 'result');
-    });
-
-    it('should resolve inherited xml:lang value in XML tree', () => {
-      const xmlDom = `
-      <foo id="foo" xml:lang="en">
-        <bar id="bar">
-          <baz id="baz"/>
-        </bar>
-      </foo>
-      `;
-      const doc = new window.DOMParser().parseFromString(xmlDom, 'text/xml');
-      const node = doc.createElement('div');
-      const parent = doc.getElementById('baz');
-      parent.appendChild(node);
-      const res = func(node);
-      assert.strictEqual(res, 'en', 'result');
-    });
-
-    it('should use provided cache when traversing ancestor lang', () => {
-      const parent = document.createElement('div');
-      parent.setAttribute('lang', 'fr');
-      const child = document.createElement('span');
-      parent.appendChild(child);
-      document.body.appendChild(parent);
-      const langCache = new WeakMap();
-      const res1 = func(parent, langCache);
-      assert.strictEqual(res1, 'fr', 'parent resolves to fr');
-      assert.strictEqual(langCache.has(parent), true, 'parent is cached');
-      const res2 = func(child, langCache);
+    it('should return null when no strong character is found', () => {
+      const el = document.createElement('div');
+      el.innerHTML = '123 <span>456</span>';
       assert.strictEqual(
-        res2,
-        'fr',
-        'child hits parent cache and resolves to fr'
+        func(el.childNodes, () => 'ltr'),
+        null,
+        'neutral'
       );
-      document.body.removeChild(parent);
+    });
+
+    it('should skip elements with dir or excluded tags', () => {
+      const el = document.createElement('div');
+      el.innerHTML =
+        '<bdi>\u05d0</bdi><script>\u05d0</script><style>\u05d0</style>' +
+        '<textarea>\u05d0</textarea><span dir="rtl">\u05d0</span> abc';
+      assert.strictEqual(
+        func(el.childNodes, () => 'rtl'),
+        'ltr',
+        'skipped'
+      );
+    });
+
+    it('should recurse into nested elements and ignore comments', () => {
+      const el = document.createElement('div');
+      el.innerHTML = '<!-- \u05d0 --><div><span>123</span><b>\u05d0</b></div>';
+      assert.strictEqual(
+        func(el.childNodes, () => 'ltr'),
+        'rtl',
+        'nested'
+      );
+    });
+
+    it('should call getHostDir for a slot inside a shadow tree', () => {
+      const host = document.createElement('div');
+      const shadow = host.attachShadow({ mode: 'open' });
+      const wrapper = document.createElement('div');
+      const slot = document.createElement('slot');
+      wrapper.appendChild(slot);
+      shadow.appendChild(wrapper);
+      let calledWith = null;
+      const res = func(wrapper.childNodes, h => {
+        calledWith = h;
+        return 'rtl';
+      });
+      assert.strictEqual(res, 'rtl', 'result from getHostDir');
+      assert.strictEqual(calledWith, host, 'called with shadow host');
+    });
+
+    it('should recurse into a slot outside a shadow tree', () => {
+      const el = document.createElement('div');
+      const slot = document.createElement('slot');
+      slot.textContent = '\u05d0';
+      el.appendChild(slot);
+      assert.strictEqual(
+        func(el.childNodes, () => 'ltr'),
+        'rtl',
+        'light slot'
+      );
+    });
+  });
+
+  describe('get auto directionality', () => {
+    const func = util.getAutoDirectionality;
+
+    it('should use value for textarea and auto-directed input types', () => {
+      const textarea = document.createElement('textarea');
+      textarea.value = '\u05d0';
+      assert.strictEqual(
+        func(textarea, () => 'ltr'),
+        'rtl',
+        'textarea'
+      );
+
+      const textInput = document.createElement('input');
+      textInput.type = 'text';
+      textInput.value = 'abc';
+      assert.strictEqual(
+        func(textInput, () => 'rtl'),
+        'ltr',
+        'input text'
+      );
+
+      const numInput = document.createElement('input');
+      numInput.type = 'number';
+      numInput.value = '123';
+      assert.strictEqual(
+        func(numInput, () => 'rtl'),
+        null,
+        'input number'
+      );
+    });
+
+    it('should use assigned nodes for a slot when present', () => {
+      const host = document.createElement('div');
+      const shadow = host.attachShadow({ mode: 'open' });
+      const slot = document.createElement('slot');
+      slot.textContent = 'abc';
+      shadow.appendChild(slot);
+      assert.strictEqual(
+        func(slot, () => 'ltr'),
+        'ltr',
+        'unassigned fallback'
+      );
+
+      const assigned = document.createElement('span');
+      assigned.textContent = '\u05d0';
+      host.appendChild(assigned);
+      assert.strictEqual(
+        func(slot, () => 'ltr'),
+        'rtl',
+        'assigned nodes'
+      );
+    });
+
+    it('should inspect child nodes for regular elements', () => {
+      const el = document.createElement('div');
+      el.innerHTML = '123 <b>\u0627</b>';
+      assert.strictEqual(
+        func(el, () => 'ltr'),
+        'rtl',
+        'element children'
+      );
     });
   });
 

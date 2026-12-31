@@ -864,6 +864,26 @@ describe('DOMSelector', () => {
       }
     });
 
+    it('should throw for selectors that break the grammar', () => {
+      const domSelector = new DOMSelector(window);
+      const node = document.body;
+      for (const selector of [
+        '[class]body',
+        'body*',
+        ':not(> p)',
+        'body:nth-of-type(1 of .foo)'
+      ]) {
+        for (const func of ['matches', 'closest', 'querySelectorAll']) {
+          assert.throws(
+            () => domSelector[func](selector, node),
+            { name: 'SyntaxError' },
+            `${func} ${selector}`
+          );
+        }
+        assert.strictEqual(domSelector.supports(selector), false, selector);
+      }
+    });
+
     it('should throw DOMException for invalid selector', () => {
       const domSelector = new DOMSelector(window);
       assert.throws(
@@ -5124,7 +5144,6 @@ describe('patched JSDOM', () => {
       assert.deepEqual(resB, [ul1], 'resB');
       li2.classList.remove('li');
       assert.deepEqual(li2.matches('#li.li'), false, 'li2 unmatches');
-      console.log('ul:has(#li.li) after');
       const resC = document.querySelectorAll('ul:has(#li.li)');
       assert.deepEqual(resC, [], 'resC');
     });

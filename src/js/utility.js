@@ -19,7 +19,6 @@ import {
   ID_SELECTOR,
   INPUT_BUTTON,
   INPUT_EDIT,
-  INPUT_LTR,
   INPUT_TEXT,
   MIME_HTML,
   NS_HTML,
@@ -31,8 +30,8 @@ import {
   TYPE_SELECTOR,
   TYPE_TO
 } from './constant.js';
+
 const KEYS_DIR_AUTO = new Set([...INPUT_BUTTON, ...INPUT_TEXT, 'hidden']);
-const KEYS_DIR_LTR = new Set(INPUT_LTR);
 const KEYS_INPUT_BARRED = new Set(['button', 'hidden', 'reset']);
 const KEYS_INPUT_EDIT = new Set(INPUT_EDIT);
 const KEYS_NODE_DIR_EXCLUDE = new Set(['bdi', 'script', 'style', 'textarea']);
@@ -54,12 +53,12 @@ const KEYS_NODE_FOCUSABLE_SVG = new Set([
 ]);
 
 /* regexp */
-const REG_IS_XHTML = /^(?:application\/xhtml\+x|text\/ht)ml$/;
-const REG_IS_XML =
-  /^(?:application\/(?:[\w\-.]+\+)?|image\/[\w\-.]+\+|text\/)xml$/;
 const REG_EXACT_ID_ATTRIBUTE =
   /^\[id="([A-Za-z]\w*(?:-(?:\w*|\u00AB\w+\u00BB))*)"\]$/;
 const REG_SIMPLE_ATTRIBUTE = /^\[([a-z][a-z\d_-]*)\]$/;
+
+/* bidi character types */
+const bidi = bidiFactory();
 
 /**
  * Get type of an object.
@@ -101,6 +100,15 @@ export const verifyArray = (arr, type) => {
 export const generateException = (msg, name, globalObject = globalThis) => {
   return new globalObject.DOMException(msg, name);
 };
+
+/**
+ * Converts ASCII letters to lowercase and leaves other letters as they are.
+ * @see https://infra.spec.whatwg.org/#ascii-lowercase
+ * @param {string} value - The value to convert.
+ * @returns {string} The converted value.
+ */
+export const toASCIILowerCase = value =>
+  value.replace(/[A-Z]+/g, letters => letters.toLowerCase());
 
 /**
  * Stringify a value.
@@ -299,234 +307,79 @@ export const isCustomElement = (node, { formAssociated, window } = {}) => {
 };
 
 /**
- * Get slotted text content.
- * @param {Element} node - The Element node (likely a <slot>).
- * @returns {string|null} - The text content.
+ * Get directionality of a text.
+ * @param {string} text - The text.
+ * @returns {string|null} - 'ltr', 'rtl', or null if there is no strong character.
  */
-export const getSlottedTextContent = node => {
-  if (!node?.nodeType) {
-    throw new TypeError(`Unexpected type ${getType(node)}`);
-  }
-  if (typeof node.assignedNodes !== 'function') {
-    return null;
-  }
-  const nodes = node.assignedNodes();
-  if (nodes.length) {
-    let text = '';
-    const l = nodes.length;
-    for (let i = 0; i < l; i++) {
-      const item = nodes[i];
-      text = item.textContent.trim();
-      if (text) {
-        break;
+export const getTextDirectionality = text => {
+  for (const char of text) {
+    switch (bidi.getBidiCharTypeName(char)) {
+      case 'L': {
+        return 'ltr';
       }
+      case 'AL':
+      case 'R': {
+        return 'rtl';
+      }
+      default:
     }
-    return text;
   }
-  return node.textContent.trim();
+  return null;
 };
 
 /**
- * Get directionality of a node.
- * @see https://html.spec.whatwg.org/multipage/dom.html#the-dir-attribute
- * @param {Element} node - The Element node.
- * @param {WeakMap<Element, string>} [dirCache] - Cache for directionality.
- * @returns {string|null} - 'ltr' or 'rtl'.
+ * Get directionality from the first strong character in a list of nodes.
+ * @see https://html.spec.whatwg.org/multipage/dom.html#contained-text-auto-directionality
+ * @param {Iterable<Node>} nodes - The nodes, e.g. the child nodes of an element.
+ * @param {(host: Element) => string} getHostDir - Callback for slot elements.
+ * @returns {string|null} - 'ltr', 'rtl', or null if it can not be determined.
  */
-export const getDirectionality = (node, dirCache = new WeakMap()) => {
-  if (!node?.nodeType) {
-    throw new TypeError(`Unexpected type ${getType(node)}`);
-  }
-  if (node.nodeType !== ELEMENT_NODE) {
-    return null;
-  }
-  if (dirCache.has(node)) {
-    return dirCache.get(node);
-  }
-  const { dir: dirAttr, localName, parentNode } = node;
-  const { getEmbeddingLevels } = bidiFactory();
-  let result = 'ltr';
-  if (dirAttr === 'ltr' || dirAttr === 'rtl') {
-    result = dirAttr;
-  } else if (dirAttr === 'auto') {
-    let text = '';
-    switch (localName) {
-      case 'input': {
-        if (!node.type || KEYS_DIR_AUTO.has(node.type)) {
-          text = node.value;
-        } else if (KEYS_DIR_LTR.has(node.type)) {
-          result = 'ltr';
-          text = null; // Flag to skip text evaluation
-        }
-        break;
-      }
-      case 'slot': {
-        text = getSlottedTextContent(node);
-        break;
-      }
-      case 'textarea': {
-        text = node.value;
-        break;
-      }
-      default: {
-        const items = [].slice.call(node.childNodes);
-        for (const item of items) {
-          const {
-            dir: itemDir,
-            localName: itemLocalName,
-            nodeType: itemNodeType,
-            textContent: itemTextContent
-          } = item;
-          if (itemNodeType === TEXT_NODE) {
-            text = itemTextContent.trim();
-          } else if (
-            itemNodeType === ELEMENT_NODE &&
-            !KEYS_NODE_DIR_EXCLUDE.has(itemLocalName) &&
-            (!itemDir || (itemDir !== 'ltr' && itemDir !== 'rtl'))
-          ) {
-            if (itemLocalName === 'slot') {
-              text = getSlottedTextContent(item);
-            } else {
-              text = itemTextContent.trim();
-            }
-          }
-          if (text) {
-            break;
-          }
-        }
-      }
+export const getContainedTextDirectionality = (nodes, getHostDir) => {
+  for (const node of nodes) {
+    const { childNodes, dir, localName, nodeType } = node;
+    let res = null;
+    if (nodeType === TEXT_NODE) {
+      res = getTextDirectionality(node.data);
+    } else if (
+      nodeType === ELEMENT_NODE &&
+      !dir &&
+      !KEYS_NODE_DIR_EXCLUDE.has(localName)
+    ) {
+      const host = localName === 'slot' && node.getRootNode().host;
+      res = host
+        ? getHostDir(host)
+        : getContainedTextDirectionality(childNodes, getHostDir);
     }
-    if (text !== null) {
-      if (text) {
-        const {
-          paragraphs: [{ level }]
-        } = getEmbeddingLevels(text);
-        if (level % 2 === 1) {
-          result = 'rtl';
-        }
-      } else if (parentNode) {
-        const { nodeType: parentNodeType } = parentNode;
-        if (parentNodeType === ELEMENT_NODE) {
-          result = getDirectionality(parentNode, dirCache);
-        }
-      }
-    }
-  } else if (localName === 'input' && node.type === 'tel') {
-    result = 'ltr';
-  } else if (localName === 'bdi') {
-    const text = node.textContent.trim();
-    if (text) {
-      const {
-        paragraphs: [{ level }]
-      } = getEmbeddingLevels(text);
-      if (level % 2 === 1) {
-        result = 'rtl';
-      }
-    }
-  } else if (parentNode) {
-    if (localName === 'slot') {
-      const text = getSlottedTextContent(node);
-      if (text) {
-        const {
-          paragraphs: [{ level }]
-        } = getEmbeddingLevels(text);
-        if (level % 2 === 1) {
-          result = 'rtl';
-        } else {
-          result = 'ltr';
-        }
-      } else {
-        const { nodeType: parentNodeType } = parentNode;
-        if (parentNodeType === ELEMENT_NODE) {
-          result = getDirectionality(parentNode, dirCache);
-        }
-      }
-    } else {
-      const { nodeType: parentNodeType } = parentNode;
-      if (parentNodeType === ELEMENT_NODE) {
-        result = getDirectionality(parentNode, dirCache);
-      }
+    if (res) {
+      return res;
     }
   }
-  dirCache.set(node, result);
-  return result;
+  return null;
 };
 
 /**
- * Get language attribute of a node.
+ * Get auto directionality of an element.
+ * @see https://html.spec.whatwg.org/multipage/dom.html#auto-directionality
  * @param {Element} node - The Element node.
- * @param {WeakMap<Element, string>} [langCache] - Cache for language attributes.
- * @returns {string|null} - Language attribute value.
+ * @param {(host: Element) => string} getHostDir - Callback for slot elements.
+ * @returns {string|null} - 'ltr', 'rtl', or null if it can not be determined.
  */
-export const getLanguageAttribute = (node, langCache = new WeakMap()) => {
-  if (!node?.nodeType) {
-    throw new TypeError(`Unexpected type ${getType(node)}`);
+export const getAutoDirectionality = (node, getHostDir) => {
+  const { childNodes, localName } = node;
+  if (
+    localName === 'textarea' ||
+    (localName === 'input' && KEYS_DIR_AUTO.has(node.type))
+  ) {
+    return getTextDirectionality(node.value);
   }
-  if (node.nodeType !== ELEMENT_NODE) {
-    return null;
-  }
-  if (langCache.has(node)) {
-    return langCache.get(node);
-  }
-  const { contentType } = node.ownerDocument;
-  const isHtml = REG_IS_XHTML.test(contentType);
-  const isXml = REG_IS_XML.test(contentType);
-  let isShadow = false;
-  let result;
-  const visited = [];
-  // Traverse up from the current node to the root.
-  let current = node;
-  while (current) {
-    if (current.nodeType === ELEMENT_NODE && langCache.has(current)) {
-      result = langCache.get(current);
-      break;
-    }
-    if (current.nodeType === ELEMENT_NODE) {
-      visited.push(current);
-    }
-    // Check if the current node is an element.
-    switch (current.nodeType) {
-      case ELEMENT_NODE: {
-        // Check for and return the language attribute if present.
-        if (isHtml && current.hasAttribute('lang')) {
-          result = current.getAttribute('lang');
-        } else if (isXml && current.hasAttribute('xml:lang')) {
-          result = current.getAttribute('xml:lang');
-        }
-        break;
-      }
-      case DOCUMENT_FRAGMENT_NODE: {
-        // Continue traversal if the current node is a shadow root.
-        if (current.host) {
-          isShadow = true;
-        }
-        break;
-      }
-      case DOCUMENT_NODE:
-      default: {
-        // Stop if we reach the root document node.
-        result = null;
-      }
-    }
-    if (result !== undefined) {
-      break;
-    }
-    if (isShadow) {
-      current = current.host;
-      isShadow = false;
-    } else if (current.parentNode) {
-      current = current.parentNode;
-    } else {
-      break;
+  let nodes = childNodes;
+  if (localName === 'slot') {
+    const assignedNodes = node.assignedNodes();
+    if (assignedNodes.length) {
+      nodes = assignedNodes;
     }
   }
-  if (result === undefined) {
-    result = null;
-  }
-  for (const visitedNode of visited) {
-    langCache.set(visitedNode, result);
-  }
-  return result;
+  return getContainedTextDirectionality(nodes, getHostDir);
 };
 
 /**

@@ -6,18 +6,15 @@
 import { strict as assert } from 'node:assert';
 import { LRUCache } from 'lru-cache';
 import { JSDOM } from 'jsdom';
-import { afterEach, beforeEach, describe, it } from 'mocha';
-import sinon from 'sinon';
+import { beforeEach, describe, it } from 'mocha';
 
 /* test */
 import { Mapper } from '../src/js/mapper.js';
-import { SelectorProcessor } from '../src/js/processor.js';
 
 describe('Mapper', () => {
   let window;
   let document;
-  let mockContext;
-  let processorStub;
+  let context;
 
   beforeEach(() => {
     const dom = new JSDOM(
@@ -25,34 +22,30 @@ describe('Mapper', () => {
     );
     window = dom.window;
     document = window.document;
-    // Mock Finder context
-    mockContext = {
+    context = {
       window,
       document,
-      documentCache: new Map()
+      documentCache: new Map(),
+      documentCacheSize: undefined,
+      onError: err => {
+        throw err;
+      }
     };
-    // Stub processor
-    processorStub = sinon
-      .stub(SelectorProcessor.prototype, 'process')
-      .callsFake((branches, selector) => {
-        return {
-          ast: [{ id: 1, dir: null, filtered: false, find: false }],
-          descendant: false
-        };
-      });
-  });
-
-  afterEach(() => {
-    sinon.restore();
   });
 
   describe('correspond()', () => {
     it('should process and cache selector data on cache miss', () => {
-      const mapper = new Mapper(mockContext);
+      const mapper = new Mapper(context);
       const selector = 'div';
       const { ast, invalidate, nodes, selectorAST } =
         mapper.correspond(selector);
       assert.strictEqual(Array.isArray(ast), true, 'ast should be an array');
+      assert.strictEqual(ast.length, 1, 'ast should have one branch entry');
+      assert.strictEqual(
+        Array.isArray(ast[0].branch),
+        true,
+        'ast entry should contain branch'
+      );
       assert.strictEqual(
         typeof invalidate,
         'boolean',
@@ -79,16 +72,11 @@ describe('Mapper', () => {
         'nodes length should match ast length'
       );
       assert.strictEqual(
-        processorStub.calledOnce,
-        true,
-        'SelectorProcessor.process should be called on cache miss'
-      );
-      assert.strictEqual(
-        mockContext.documentCache.has(document),
+        context.documentCache.has(document),
         true,
         'should store document in cache'
       );
-      const cachedItem = mockContext.documentCache.get(document);
+      const cachedItem = context.documentCache.get(document);
       assert.strictEqual(
         cachedItem.has(selector),
         true,
@@ -96,28 +84,40 @@ describe('Mapper', () => {
       );
     });
 
-    it('should return cached AST and frozen selectorAST upon cache hit', () => {
-      const mapper = new Mapper(mockContext);
+    it('should return reset AST wrappers and reuse cached selectorAST upon cache hit', () => {
+      const mapper = new Mapper(context);
       const selector = '.test-class';
       const {
         ast: ast1,
         nodes: nodes1,
         selectorAST: selAST1
       } = mapper.correspond(selector);
+      const originalBranch = ast1[0].branch;
+      const originalUniversals = ast1[0].universals;
       ast1[0].dir = 'next';
       ast1[0].filtered = true;
       ast1[0].find = true;
       nodes1[0].push(document.getElementById('test'));
-      processorStub.resetHistory();
+
       const {
         ast: ast2,
         nodes: nodes2,
         selectorAST: selAST2
       } = mapper.correspond(selector);
+      assert.notStrictEqual(
+        ast1[0],
+        ast2[0],
+        'should return fresh wrapper object on cache hit'
+      );
       assert.strictEqual(
-        processorStub.notCalled,
-        true,
-        'SelectorProcessor.process should not be called on cache hit'
+        ast2[0].branch,
+        originalBranch,
+        'should reuse cached branch reference'
+      );
+      assert.strictEqual(
+        ast2[0].universals,
+        originalUniversals,
+        'should reuse cached universals reference'
       );
       assert.strictEqual(ast2[0].dir, null, 'dir flag should be reset to null');
       assert.strictEqual(
@@ -139,23 +139,18 @@ describe('Mapper', () => {
       assert.strictEqual(
         selAST1,
         selAST2,
-        'should return the exact same frozen selectorAST reference'
+        'should return the exact same selectorAST reference'
       );
     });
 
     it('should set invalidate flag to true for :has() pseudo-class', () => {
-      const mapper = new Mapper(mockContext);
-      const selector = 'div:has(p)';
-      const { invalidate } = mapper.correspond(selector);
-      assert.strictEqual(
-        invalidate,
-        true,
-        'invalidate should be true for :has() pseudo-class'
-      );
+      const mapper = new Mapper(context);
+      const { invalidate } = mapper.correspond('div:has(p)');
+      assert.strictEqual(invalidate, true);
     });
 
     it('should set invalidate flag to true for nested :scope', () => {
-      const mapper = new Mapper(mockContext);
+      const mapper = new Mapper(context);
       assert.strictEqual(mapper.correspond(':not(:scope)').invalidate, true);
       assert.strictEqual(mapper.correspond('p:is(:SCOPE)').invalidate, true);
       assert.strictEqual(mapper.correspond(':scope > p').invalidate, false);
@@ -163,190 +158,110 @@ describe('Mapper', () => {
     });
 
     it('should keep invalidate flag as false for simple ID selector', () => {
-      const mapper = new Mapper(mockContext);
-      const selector = '#test';
-      const { invalidate } = mapper.correspond(selector);
-      assert.strictEqual(
-        invalidate,
-        false,
-        'invalidate should remain false for simple ID selectors'
-      );
+      const mapper = new Mapper(context);
+      const { invalidate } = mapper.correspond('#test');
+      assert.strictEqual(invalidate, false);
     });
 
     it('should initialize new LRU cache entry in documentCache when missing', () => {
-      const mapper = new Mapper(mockContext);
+      const mapper = new Mapper(context);
       const selector = '.new-selector';
-      mockContext.documentCache.clear();
-      assert.strictEqual(mockContext.documentCache.has(document), false);
+      context.documentCache.clear();
+      assert.strictEqual(context.documentCache.has(document), false);
       mapper.correspond(selector);
-      assert.strictEqual(
-        mockContext.documentCache.has(document),
-        true,
-        'Should create a entry for the document'
-      );
-      const cachedItem = mockContext.documentCache.get(document);
-      assert.strictEqual(
-        cachedItem instanceof LRUCache,
-        true,
-        'Cached item should be an LRUCache instance'
-      );
-      assert.strictEqual(
-        cachedItem.has(selector),
-        true,
-        'Should successfully store the selector in the new cache'
-      );
+      assert.strictEqual(context.documentCache.has(document), true);
+      const cachedItem = context.documentCache.get(document);
+      assert.strictEqual(cachedItem instanceof LRUCache, true);
+      assert.strictEqual(cachedItem.has(selector), true);
     });
 
     it('should reuse documentCache entry instance for new selectors', () => {
-      const mapper = new Mapper(mockContext);
+      const mapper = new Mapper(context);
       const selector1 = '.first-selector';
       const selector2 = '.second-selector';
       mapper.correspond(selector1);
-      const initialMap = mockContext.documentCache.get(document);
+      const initialMap = context.documentCache.get(document);
       mapper.correspond(selector2);
-      const reusedMap = mockContext.documentCache.get(document);
-      assert.strictEqual(
-        initialMap,
-        reusedMap,
-        'Should reuse the exact same cache instance'
-      );
-      assert.strictEqual(
-        reusedMap.has(selector1),
-        true,
-        'First selector should still exist'
-      );
-      assert.strictEqual(
-        reusedMap.has(selector2),
-        true,
-        'Second selector should be appended to the same cache'
-      );
+      const reusedMap = context.documentCache.get(document);
+      assert.strictEqual(initialMap, reusedMap);
+      assert.strictEqual(reusedMap.has(selector1), true);
+      assert.strictEqual(reusedMap.has(selector2), true);
     });
 
     it('should evict the least recently used selector once the document cache is full', () => {
-      const mapper = new Mapper(mockContext);
+      const mapper = new Mapper(context);
       const evictedSelector = '.bounded-selector-0';
       for (let i = 0; i < 4097; i++) {
         mapper.correspond(`.bounded-selector-${i}`);
       }
-      const cachedItem = mockContext.documentCache.get(document);
-      assert.strictEqual(
-        cachedItem.size,
-        4096,
-        'Document cache should stay bounded'
-      );
-      assert.strictEqual(
-        cachedItem.has(evictedSelector),
-        false,
-        'Oldest selector should be evicted'
-      );
-      assert.strictEqual(
-        cachedItem.has('.bounded-selector-4096'),
-        true,
-        'Newest selector should be retained'
-      );
+      const cachedItem = context.documentCache.get(document);
+      assert.strictEqual(cachedItem.size, 4096);
+      assert.strictEqual(cachedItem.has(evictedSelector), false);
+      assert.strictEqual(cachedItem.has('.bounded-selector-4096'), true);
     });
 
     it('should reprocess an evicted selector and cache it again', () => {
-      const mapper = new Mapper(mockContext);
+      const mapper = new Mapper(context);
       const evictedSelector = '.evicted-selector';
-      const { selectorAST: selectorASTFirst } =
+      const { ast: astFirst, selectorAST: selectorASTFirst } =
         mapper.correspond(evictedSelector);
+      const cachedEntryFirst = context.documentCache
+        .get(document)
+        .get(evictedSelector);
+
       for (let i = 0; i < 4097; i++) {
         mapper.correspond(`.roundtrip-selector-${i}`);
       }
-      const cachedItem = mockContext.documentCache.get(document);
-      assert.strictEqual(
-        cachedItem.has(evictedSelector),
-        false,
-        'Selector should have been evicted'
-      );
-      processorStub.resetHistory();
-      const { selectorAST: selectorASTSecond } =
+      const cachedItem = context.documentCache.get(document);
+      assert.strictEqual(cachedItem.has(evictedSelector), false);
+
+      const { ast: astSecond, selectorAST: selectorASTSecond } =
         mapper.correspond(evictedSelector);
-      assert.strictEqual(
-        processorStub.calledOnce,
-        true,
-        'Evicted selector should be processed again'
+      const cachedEntrySecond = cachedItem.get(evictedSelector);
+      assert.notStrictEqual(
+        cachedEntrySecond,
+        cachedEntryFirst,
+        'should create a new cache entry after eviction'
       );
-      assert.deepStrictEqual(
-        selectorASTSecond,
-        selectorASTFirst,
-        'Reprocessed selector should return same result'
-      );
-      processorStub.resetHistory();
-      mapper.correspond(evictedSelector);
-      assert.strictEqual(
-        processorStub.notCalled,
-        true,
-        'Reprocessed selector should be cached again'
-      );
+      assert.deepStrictEqual(astSecond, astFirst);
+      assert.deepStrictEqual(selectorASTSecond, selectorASTFirst);
     });
 
     it('should set invalidate to true for complex nth-child in :is()', () => {
-      const mapper = new Mapper(mockContext);
-      const selector = ':is(p):nth-child(2 of .foo)';
-      const { invalidate } = mapper.correspond(selector);
-      assert.strictEqual(
-        invalidate,
-        true,
-        'invalidate should be true when both conditions are met'
-      );
+      const mapper = new Mapper(context);
+      const { invalidate } = mapper.correspond(':is(p):nth-child(2 of .foo)');
+      assert.strictEqual(invalidate, true);
     });
 
     it('should set invalidate to false when selector only has :is()', () => {
-      const mapper = new Mapper(mockContext);
-      const selector = ':is(p)';
-      const { invalidate } = mapper.correspond(selector);
-      assert.strictEqual(
-        invalidate,
-        false,
-        'invalidate should be false if only logical pseudo exists'
-      );
+      const mapper = new Mapper(context);
+      const { invalidate } = mapper.correspond(':is(p)');
+      assert.strictEqual(invalidate, false);
     });
 
     it('should set invalidate to true for nth-child of selector', () => {
-      const mapper = new Mapper(mockContext);
-      const selector = ':nth-child(2 of .foo)';
-      const { invalidate } = mapper.correspond(selector);
-      assert.strictEqual(
-        invalidate,
-        true,
-        'invalidate should be true if only nth-child of selector exists'
-      );
+      const mapper = new Mapper(context);
+      const { invalidate } = mapper.correspond(':nth-child(2 of .foo)');
+      assert.strictEqual(invalidate, true);
     });
 
     it('should set invalidate to false for simple class selector', () => {
-      const mapper = new Mapper(mockContext);
-      const selector = '.simple-class';
-      const { invalidate } = mapper.correspond(selector);
-      assert.strictEqual(
-        invalidate,
-        false,
-        'invalidate should be false when neither condition is met'
-      );
+      const mapper = new Mapper(context);
+      const { invalidate } = mapper.correspond('.simple-class');
+      assert.strictEqual(invalidate, false);
     });
 
     it('should return fresh AST objects to prevent cache mutation', () => {
-      const mapper = new Mapper(mockContext);
+      const mapper = new Mapper(context);
       const selector = '.pure-cache-test';
       const { ast: ast1 } = mapper.correspond(selector);
-      // Simulate finder.js mutating the execution state wrapper
       ast1[0].find = true;
       ast1[0].dir = 'prev';
-      // Fetch again to ensure cache hit
-      processorStub.resetHistory();
+
       const { ast: ast2 } = mapper.correspond(selector);
-      assert.strictEqual(processorStub.notCalled, true, 'Should hit the cache');
-      assert.notStrictEqual(
-        ast1[0],
-        ast2[0],
-        'Should return entirely different wrapper instances'
-      );
-      assert.strictEqual(
-        ast2[0].find,
-        false,
-        'Fresh wrapper should not be affected by previous state mutations'
-      );
+      assert.notStrictEqual(ast1[0], ast2[0]);
+      assert.strictEqual(ast2[0].find, false);
+      assert.strictEqual(ast2[0].dir, null);
     });
   });
 });
