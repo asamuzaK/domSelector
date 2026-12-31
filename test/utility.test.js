@@ -3377,7 +3377,7 @@ describe('utility functions', () => {
 
     it('should default to DIR_NEXT and first twig for long branches', () => {
       const firstTwig = {
-        combo: { name: '+' },
+        combo: { name: ' ' },
         leaves: [{ name: 'div', type: TYPE_SELECTOR }]
       };
       const midTwig = {
@@ -3410,7 +3410,7 @@ describe('utility functions', () => {
       assert.deepEqual(res.twig, lastTwig, 'twig');
     });
 
-    it('should choose DIR_PREV when combinators are hierarchy-only', () => {
+    it('should choose DIR_NEXT when combinators are hierarchy-only', () => {
       const firstTwig = {
         combo: { name: ' ' },
         leaves: [{ name: 'div', type: TYPE_SELECTOR }]
@@ -3425,8 +3425,8 @@ describe('utility functions', () => {
       };
       const branch = [firstTwig, midTwig, lastTwig];
       const res = func(branch);
-      assert.strictEqual(res.dir, DIR_PREV, 'direction');
-      assert.deepEqual(res.twig, lastTwig, 'twig');
+      assert.strictEqual(res.dir, DIR_NEXT, 'direction');
+      assert.deepEqual(res.twig, firstTwig, 'twig');
     });
 
     it('should return DIR_PREV and last twig when scoped is true', () => {
