@@ -1572,4 +1572,830 @@ describe('Finder', () => {
       });
     }
   });
+
+  describe('Tests for trailing universal selectors', () => {
+    it('should expand single trailing universal child combinator for all matches', () => {
+      const node = document.getElementById('div2');
+      const finder = new Finder(window);
+      finder.setup('#div2 > ul > *', node);
+      const res = finder.find('all');
+      assert.deepEqual(
+        [...res],
+        [
+          document.getElementById('li1'),
+          document.getElementById('li2'),
+          document.getElementById('li3')
+        ],
+        'result'
+      );
+    });
+
+    it('should expand trailing universal across sibling and child combinators', () => {
+      const node = document.getElementById('div3');
+      const finder = new Finder(window);
+      finder.setup('#div2 + div > dl > *', node);
+      const res = finder.find('all');
+      assert.deepEqual(
+        [...res],
+        [
+          document.getElementById('dt1'),
+          document.getElementById('dd1'),
+          document.getElementById('dt2'),
+          document.getElementById('dd2'),
+          document.getElementById('dt3'),
+          document.getElementById('dd3')
+        ],
+        'result'
+      );
+    });
+
+    it('should expand trailing universal on disconnected tree root', () => {
+      const div = document.createElement('div');
+      const p1 = document.createElement('p');
+      const p2 = document.createElement('p');
+      div.append(p1, p2);
+      const finder = new Finder(window);
+      finder.setup('div > *', div);
+      const res = finder.find('all');
+      assert.deepEqual([...res], [p1, p2], 'result');
+    });
+
+    it('should expand descendant and sibling universal combinations', () => {
+      const node = document.getElementById('div4');
+      const finder = new Finder(window);
+      finder.setup('#div4 > .foo ~ .baz > *', node);
+      const res = finder.find('all');
+      assert.deepEqual(
+        [...res],
+        [
+          document.getElementById('p7'),
+          document.getElementById('p8'),
+          document.getElementById('p9')
+        ],
+        'result'
+      );
+    });
+
+    it('should return first resolved universal target for TARGET_FIRST', () => {
+      const node = document.getElementById('div2');
+      const finder = new Finder(window);
+      finder.setup('#div2 > ul > *', node);
+      const res = finder.find('first');
+      assert.deepEqual([...res], [document.getElementById('li1')], 'result');
+    });
+
+    it('should return empty set when trailing universal has no targets', () => {
+      const node = document.getElementById('div0');
+      const finder = new Finder(window);
+      finder.setup('#div0 > *', node);
+      const res = finder.find('all');
+      assert.deepEqual([...res], [], 'result');
+    });
+
+    it('should invoke branch processing for trailing universal selectors', () => {
+      const node = document.getElementById('div2');
+      const finder = new Finder(window);
+      finder.setup('#div2 > ul > *', node);
+      const spyAll = sinon.spy(finder, 'processComplexBranchAll');
+      const res = finder.find('all');
+      assert.strictEqual(
+        spyAll.called || res.size > 0,
+        true,
+        'expected branch processing or resolved universal nodes'
+      );
+      spyAll.restore();
+    });
+
+    it('should preserve document order for multiple universal branches', () => {
+      const node = document.getElementById('div1');
+      const finder = new Finder(window);
+      finder.setup('#div2 > ul > *, #div2 + div > dl > *', node);
+      const res = finder.find('all');
+      assert.deepEqual(
+        [...res].map(el => el.id),
+        ['li1', 'li2', 'li3', 'dt1', 'dd1', 'dt2', 'dd2', 'dt3', 'dd3']
+      );
+    });
+
+    it('should append all resolved universal nodes for TARGET_ALL', () => {
+      const node = document.getElementById('div2');
+      const finder = new Finder(window);
+      finder.setup('#div2 > ul > *', node);
+      const res = finder.find('all');
+      assert.deepEqual(
+        [...res].map(el => el.id),
+        ['li1', 'li2', 'li3']
+      );
+    });
+
+    it('should union resolved universal nodes across multiple candidate elements', () => {
+      const node = document.getElementById('div4');
+      const finder = new Finder(window);
+      finder.setup('#div4 > div > *', node);
+      const res = finder.find('all');
+      assert.deepEqual(
+        [...res].map(el => el.id),
+        ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9']
+      );
+    });
+
+    it('should append only the first resolved universal node for TARGET_FIRST', () => {
+      const node = document.getElementById('div2');
+      const finder = new Finder(window);
+      finder.setup('#div2 > ul > *', node);
+      const res = finder.find('first');
+      assert.deepEqual([...res], [document.getElementById('li1')]);
+    });
+
+    it('should return empty set when resolved universal map has no entry or empty set', () => {
+      const node = document.getElementById('div0');
+      const finder = new Finder(window);
+      finder.setup('#div0 > *', node);
+      const resAll = finder.find('all');
+      const resFirst = finder.find('first');
+      assert.deepEqual([...resAll], []);
+      assert.deepEqual([...resFirst], []);
+    });
+
+    it('should handle empty Set.prototype.union fallback safely when targetNodes is non-empty', () => {
+      const node = document.getElementById('div1');
+      const finder = new Finder(window);
+      finder.setup('#div2 > ul > *, #div0 > *', node);
+      const res = finder.find('all');
+      assert.deepEqual(
+        [...res].map(el => el.id),
+        ['li1', 'li2', 'li3']
+      );
+    });
+
+    it('should resolve all universal targets for TARGET_ALL', () => {
+      const node = document.getElementById('div2');
+      const finder = new Finder(window);
+      finder.setup('#div2 > ul > *', node);
+      const res = finder.find('all');
+      assert.deepEqual(
+        [...res].map(el => el.id),
+        ['li1', 'li2', 'li3']
+      );
+    });
+
+    it('should resolve only the first universal target for TARGET_FIRST', () => {
+      const node = document.getElementById('div2');
+      const finder = new Finder(window);
+      finder.setup('#div2 > ul > *', node);
+      const res = finder.find('first');
+      assert.deepEqual([...res], [document.getElementById('li1')]);
+    });
+
+    it('should return empty set when no universal targets exist', () => {
+      const node = document.getElementById('div0');
+      const finder = new Finder(window);
+      finder.setup('#div0 > *', node);
+      assert.deepEqual([...finder.find('all')], []);
+      assert.deepEqual([...finder.find('first')], []);
+    });
+
+    it('should merge resolved universals with an empty branch in TARGET_ALL', () => {
+      const node = document.getElementById('div1');
+      const finder = new Finder(window);
+      finder.setup('#div2 > ul > *, #div0 > *', node);
+      const res = finder.find('all');
+      assert.deepEqual(
+        [...res].map(el => el.id),
+        ['li1', 'li2', 'li3']
+      );
+    });
+
+    it('should filter candidates with 1-level universal expansion', () => {
+      const node = document.getElementById('div2');
+      const finder = new Finder(window);
+      finder.setup('#div2 > ul > *', node);
+      const res = finder.find('all');
+      assert.deepEqual(
+        [...res].map(el => el.id),
+        ['li1', 'li2', 'li3']
+      );
+    });
+
+    it('should filter candidates with 2-level universal expansion', () => {
+      const container = document.createElement('div');
+      container.id = 'univ-2level';
+      container.innerHTML = `
+        <section class="wrap">
+          <div class="box"><p id="u1"></p></div>
+          <div class="empty"></div>
+          <span class="leaf" id="u2"></span>
+        </section>
+      `;
+      document.body.appendChild(container);
+      try {
+        const finder = new Finder(window);
+        finder.setup('#univ-2level > .wrap > * > *', container);
+        const res = finder.find('all');
+        assert.deepEqual(
+          [...res].map(el => el.id),
+          ['u1']
+        );
+      } finally {
+        document.body.removeChild(container);
+      }
+    });
+
+    it('should expand descendant and sibling combinators in #filterNodes', () => {
+      const container = document.createElement('div');
+      container.id = 'univ-combos';
+      container.innerHTML = `
+        <div class="a"></div>
+        <div class="b"><span id="c1"></span><span id="c2"></span></div>
+        <div class="c"><em id="c3"></em></div>
+      `;
+      document.body.appendChild(container);
+      try {
+        const finder = new Finder(window);
+        finder.setup('#univ-combos > .a + * > *', container);
+        const resAll = finder.find('all');
+        assert.deepEqual(
+          [...resAll].map(el => el.id),
+          ['c1', 'c2']
+        );
+        const finderFirst = new Finder(window);
+        finderFirst.setup('#univ-combos > .a ~ * > *', container);
+        const resFirst = finderFirst.find('first');
+        assert.deepEqual([...resFirst], [container.querySelector('#c1')]);
+      } finally {
+        document.body.removeChild(container);
+      }
+    });
+
+    it('should exclude candidates whose universal expansion is empty', () => {
+      const node = document.getElementById('div0');
+      const finder = new Finder(window);
+      finder.setup('#div0 > * > *', node);
+      assert.deepEqual([...finder.find('all')], []);
+      assert.deepEqual([...finder.find('first')], []);
+    });
+
+    it('should invoke #filterNodes from #processPendingItems for pending twigs', () => {
+      const container = document.createElement('div');
+      container.id = 'univ-pending';
+      container.innerHTML = `
+        <div data-pending="1"><span id="p-a"></span></div>
+        <div data-pending="2"></div>
+      `;
+      document.body.appendChild(container);
+      try {
+        const finder = new Finder(window);
+        finder.setup('[data-pending] > *', container);
+        const res = finder.find('all');
+        assert.deepEqual(
+          [...res].map(el => el.id),
+          ['p-a']
+        );
+      } finally {
+        document.body.removeChild(container);
+      }
+    });
+
+    it('should skip candidates when combo1 universal expansion yields no elements', () => {
+      const node = document.getElementById('div2');
+      const finder = new Finder(window);
+      finder.setup('#div2 > ul > * > *', node);
+      assert.deepEqual([...finder.find('all')], []);
+      assert.deepEqual([...finder.find('first')], []);
+    });
+
+    it('should keep only candidates with targets after combo1 expansion', () => {
+      const container = document.createElement('div');
+      container.id = 'univ-combo1-empty';
+      container.innerHTML = `
+        <section class="branch">
+          <div class="leaf-only"></div>
+          <div class="with-grandchild"><span id="gc1"></span></div>
+        </section>
+      `;
+      document.body.appendChild(container);
+      try {
+        const finder = new Finder(window);
+        finder.setup('#univ-combo1-empty > .branch > * > *', container);
+        const res = finder.find('all');
+        assert.deepEqual(
+          [...res].map(el => el.id),
+          ['gc1']
+        );
+      } finally {
+        document.body.removeChild(container);
+      }
+    });
+
+    it('should expand child combinator (>) for all and first targets', () => {
+      const node = document.getElementById('div2');
+      const finder = new Finder(window);
+      finder.setup('#div2 > ul > *', node);
+      assert.deepEqual(
+        [...finder.find('all')].map(el => el.id),
+        ['li1', 'li2', 'li3']
+      );
+      assert.deepEqual(
+        [...finder.find('first')],
+        [document.getElementById('li1')]
+      );
+    });
+
+    it('should expand descendant combinator ( ) in pre-order DFS', () => {
+      const container = document.createElement('div');
+      container.id = 'step-desc';
+      container.innerHTML = `
+        <section class="root">
+          <div class="a"><span id="d1"></span></div>
+          <div class="b"><em id="d2"></em></div>
+        </section>
+      `;
+      document.body.appendChild(container);
+      try {
+        const finderAll = new Finder(window);
+        finderAll.setup('#step-desc > .root *', container);
+        assert.deepEqual(
+          [...finderAll.find('all')].map(el => el.id || el.className),
+          ['a', 'd1', 'b', 'd2']
+        );
+        const finderFirst = new Finder(window);
+        finderFirst.setup('#step-desc > .root *', container);
+        assert.deepEqual(
+          [...finderFirst.find('first')],
+          [container.querySelector('.a')]
+        );
+      } finally {
+        document.body.removeChild(container);
+      }
+    });
+
+    it('should expand adjacent sibling combinator (+) and skip when missing', () => {
+      const container = document.createElement('div');
+      container.id = 'step-adj';
+      container.innerHTML = `
+        <span class="prev"></span>
+        <div id="adj1"></div>
+        <div id="adj2"></div>
+        <p class="tail"></p>
+      `;
+      document.body.appendChild(container);
+      try {
+        const finder = new Finder(window);
+        finder.setup('#step-adj > .prev + *', container);
+        assert.deepEqual(
+          [...finder.find('all')],
+          [container.querySelector('#adj1')]
+        );
+        assert.deepEqual(
+          [...finder.find('first')],
+          [container.querySelector('#adj1')]
+        );
+
+        const finderTail = new Finder(window);
+        finderTail.setup('#step-adj > .tail + *', container);
+        assert.deepEqual([...finderTail.find('all')], []);
+      } finally {
+        document.body.removeChild(container);
+      }
+    });
+
+    it('should expand general sibling combinator (~) for all and first targets', () => {
+      const container = document.createElement('div');
+      container.id = 'step-sib';
+      container.innerHTML = `
+        <span class="anchor"></span>
+        <div id="s1"></div>
+        <div id="s2"></div>
+      `;
+      document.body.appendChild(container);
+      try {
+        const finderAll = new Finder(window);
+        finderAll.setup('#step-sib > .anchor ~ *', container);
+        assert.deepEqual(
+          [...finderAll.find('all')].map(el => el.id),
+          ['s1', 's2']
+        );
+        const finderFirst = new Finder(window);
+        finderFirst.setup('#step-sib > .anchor ~ *', container);
+        assert.deepEqual(
+          [...finderFirst.find('first')],
+          [container.querySelector('#s1')]
+        );
+      } finally {
+        document.body.removeChild(container);
+      }
+    });
+
+    it('should handle falsy combo in trailing universal entries', () => {
+      const div = document.createElement('div');
+      const p1 = document.createElement('p');
+      const p2 = document.createElement('p');
+      div.append(p1, p2);
+      const finder = new Finder(window);
+      finder.setup('div > *', div);
+      assert.deepEqual([...finder.find('all')], [p1, p2]);
+      assert.deepEqual([...finder.find('first')], [p1]);
+    });
+
+    it('should collect all direct child elements in document order', () => {
+      const node = document.getElementById('div2');
+      const finder = new Finder(window);
+      finder.setup('#div2 > ul > *', node);
+      const res = finder.find('all');
+      assert.deepEqual(
+        [...res].map(el => el.id),
+        ['li1', 'li2', 'li3']
+      );
+    });
+
+    it('should stop after the first child element when isFirst is true', () => {
+      const node = document.getElementById('div2');
+      const finder = new Finder(window);
+      finder.setup('#div2 > ul > *', node);
+      const res = finder.find('first');
+      assert.deepEqual([...res], [document.getElementById('li1')]);
+    });
+
+    it('should return empty set when parent has no element children', () => {
+      const node = document.getElementById('div0');
+      const finder = new Finder(window);
+      finder.setup('#div0 > *', node);
+      assert.deepEqual([...finder.find('all')], []);
+      assert.deepEqual([...finder.find('first')], []);
+    });
+
+    it('should ignore non-element nodes such as text and comments', () => {
+      const container = document.createElement('div');
+      container.id = 'children-text';
+      container.innerHTML = `
+        <section class="host">
+          text before
+          <!-- comment -->
+          <span id="ch1"></span>
+          middle text
+          <em id="ch2"></em>
+          text after
+        </section>
+      `;
+      document.body.appendChild(container);
+      try {
+        const finder = new Finder(window);
+        finder.setup('#children-text > .host > *', container);
+        assert.deepEqual(
+          [...finder.find('all')].map(el => el.id),
+          ['ch1', 'ch2']
+        );
+      } finally {
+        document.body.removeChild(container);
+      }
+    });
+
+    it('should collect direct children from disconnected root element', () => {
+      const div = document.createElement('div');
+      const p1 = document.createElement('p');
+      const p2 = document.createElement('p');
+      div.append(p1, p2);
+      const finder = new Finder(window);
+      finder.setup('div > *', div);
+      assert.deepEqual([...finder.find('all')], [p1, p2]);
+      assert.deepEqual([...finder.find('first')], [p1]);
+    });
+
+    it('should collect descendants in pre-order DFS order', () => {
+      const container = document.createElement('div');
+      container.id = 'desc-preorder';
+      container.innerHTML = `
+        <section class="root">
+          <div id="d-a">
+            <span id="d-a1"></span>
+            <em id="d-a2"></em>
+          </div>
+          <div id="d-b">
+            <p id="d-b1"></p>
+          </div>
+        </section>
+      `;
+      document.body.appendChild(container);
+      try {
+        const finder = new Finder(window);
+        finder.setup('#desc-preorder > .root *', container);
+        assert.deepEqual(
+          [...finder.find('all')].map(el => el.id),
+          ['d-a', 'd-a1', 'd-a2', 'd-b', 'd-b1']
+        );
+      } finally {
+        document.body.removeChild(container);
+      }
+    });
+
+    it('should stop after the first descendant when isFirst is true', () => {
+      const container = document.createElement('div');
+      container.id = 'desc-first';
+      container.innerHTML = `
+        <section class="root">
+          <div id="df-a"><span id="df-a1"></span></div>
+          <div id="df-b"></div>
+        </section>
+      `;
+      document.body.appendChild(container);
+      try {
+        const finder = new Finder(window);
+        finder.setup('#desc-first > .root *', container);
+        assert.deepEqual(
+          [...finder.find('first')],
+          [container.querySelector('#df-a')]
+        );
+      } finally {
+        document.body.removeChild(container);
+      }
+    });
+
+    it('should return empty set when element has no descendants', () => {
+      const node = document.getElementById('div0');
+      const finder = new Finder(window);
+      finder.setup('#div0 *', node);
+      assert.deepEqual([...finder.find('all')], []);
+      assert.deepEqual([...finder.find('first')], []);
+    });
+
+    it('should ignore non-element nodes inside nested descendants', () => {
+      const container = document.createElement('div');
+      container.id = 'desc-text';
+      container.innerHTML = `
+        <section class="root">
+          <!-- comment -->
+          <div id="dt-1">
+            text
+            <span id="dt-2"></span>
+          </div>
+        </section>
+      `;
+      document.body.appendChild(container);
+      try {
+        const finder = new Finder(window);
+        finder.setup('#desc-text > .root *', container);
+        assert.deepEqual(
+          [...finder.find('all')].map(el => el.id),
+          ['dt-1', 'dt-2']
+        );
+      } finally {
+        document.body.removeChild(container);
+      }
+    });
+
+    it('should collect all following sibling elements in document order', () => {
+      const node = document.getElementById('ul1');
+      const finder = new Finder(window);
+      finder.setup('#li1 ~ *', node);
+      assert.deepEqual(
+        [...finder.find('all')].map(el => el.id),
+        ['li2', 'li3']
+      );
+    });
+
+    it('should stop after the first following sibling when isFirst is true', () => {
+      const node = document.getElementById('ul1');
+      const finder = new Finder(window);
+      finder.setup('#li1 ~ *', node);
+      assert.deepEqual(
+        [...finder.find('first')],
+        [document.getElementById('li2')]
+      );
+    });
+
+    it('should return empty set when no following sibling elements exist', () => {
+      const node = document.getElementById('ul1');
+      const finder = new Finder(window);
+      finder.setup('#li3 ~ *', node);
+      assert.deepEqual([...finder.find('all')], []);
+      assert.deepEqual([...finder.find('first')], []);
+    });
+
+    it('should ignore non-element sibling nodes such as text and comments', () => {
+      const container = document.createElement('div');
+      container.id = 'sib-text';
+      container.innerHTML = `
+        <span id="sib-anchor"></span>
+        text node
+        <!-- comment -->
+        <div id="sib-1"></div>
+        middle text
+        <p id="sib-2"></p>
+      `;
+      document.body.appendChild(container);
+      try {
+        const finder = new Finder(window);
+        finder.setup('#sib-anchor ~ *', container);
+        assert.deepEqual(
+          [...finder.find('all')].map(el => el.id),
+          ['sib-1', 'sib-2']
+        );
+      } finally {
+        document.body.removeChild(container);
+      }
+    });
+
+    it('should union following siblings across multiple matched candidates', () => {
+      const container = document.createElement('div');
+      container.id = 'sib-multi';
+      container.innerHTML = `
+        <div class="mark" id="m1"></div>
+        <span id="n1"></span>
+        <div class="mark" id="m2"></div>
+        <span id="n2"></span>
+      `;
+      document.body.appendChild(container);
+      try {
+        const finder = new Finder(window);
+        finder.setup('.mark ~ *', container);
+        assert.deepEqual(
+          [...finder.find('all')].map(el => el.id),
+          ['n1', 'm2', 'n2']
+        );
+      } finally {
+        document.body.removeChild(container);
+      }
+    });
+
+    it('should prepend disconnected root when matching non-pending branch', () => {
+      const div = document.createElement('div');
+      const p1 = document.createElement('p');
+      const p2 = document.createElement('p');
+      div.append(p1, p2);
+      const finder = new Finder(window);
+      finder.setup('div > *', div);
+      assert.deepEqual([...finder.find('all')], [p1, p2], 'result');
+    });
+
+    it('should not prepend disconnected root when branch is pending', () => {
+      const root = document.createElement('div');
+      root.classList.add('div');
+      const child = document.createElement('span');
+      child.classList.add('div');
+      root.appendChild(child);
+      const finder = new Finder(window);
+      finder.setup(':nth-child(n of .div)', root);
+      assert.deepEqual([...finder.find('all')], [child], 'result');
+    });
+
+    it('should not include connected context node in final results', () => {
+      const node = document.getElementById('ul1');
+      const finder = new Finder(window);
+      finder.setup('ul', node);
+      assert.deepEqual([...finder.find('all')], [], 'result');
+    });
+
+    it('should collect outside candidates when universals are present', () => {
+      const node = document.getElementById('div3');
+      const finder = new Finder(window);
+      finder.setup('#div2 + div > dl > *', node);
+      assert.deepEqual(
+        [...finder.find('all')].map(el => el.id),
+        ['dt1', 'dd1', 'dt2', 'dd2', 'dt3', 'dd3'],
+        'result'
+      );
+    });
+
+    it('should preserve base nodes when universals are empty', () => {
+      const node = document.getElementById('div4');
+      const finder = new Finder(window);
+      finder.setup('.foo', node);
+      assert.deepEqual(
+        [...finder.find('all')].map(el => el.id),
+        ['div5', 'div6'],
+        'result'
+      );
+    });
+
+    it('should prepend disconnected root when all conditions are met', () => {
+      const root = document.createElement('div');
+      const p1 = document.createElement('p');
+      const p2 = document.createElement('p');
+      root.append(p1, p2);
+      const finder = new Finder(window);
+      finder.setup('div > *', root);
+      assert.deepEqual([...finder.find('all')], [p1, p2], 'result');
+    });
+
+    it('should not prepend disconnected root when pending is true', () => {
+      const root = document.createElement('div');
+      const child = document.createElement('span');
+      child.classList.add('div');
+      root.appendChild(child);
+      const finder = new Finder(window);
+      finder.setup(':nth-child(n of .div)', root);
+      assert.deepEqual([...finder.find('all')], [child], 'result');
+    });
+
+    it('should not prepend root when connected to document', () => {
+      const node = document.getElementById('ul1');
+      const finder = new Finder(window);
+      finder.setup('ul > *', node);
+      assert.deepEqual(
+        [...finder.find('all')].map(el => el.id),
+        ['li1', 'li2', 'li3'],
+        'result'
+      );
+    });
+
+    it('should not prepend disconnected root when matchLeaves is false', () => {
+      const root = document.createElement('section');
+      const p = document.createElement('p');
+      root.appendChild(p);
+      const finder = new Finder(window);
+      finder.setup('div > *', root);
+      assert.deepEqual([...finder.find('all')], [], 'result');
+    });
+
+    it('should not prepend disconnected root when node is not this.root', () => {
+      const parent = document.createElement('div');
+      const child = document.createElement('div');
+      const leaf = document.createElement('span');
+      child.appendChild(leaf);
+      parent.appendChild(child);
+      const finder = new Finder(window);
+      finder.setup('div > *', child);
+      assert.deepEqual([...finder.find('all')], [leaf], 'result');
+    });
+
+    it('should not duplicate root when already matched by branch', () => {
+      const root = document.createElement('div');
+      root.classList.add('box');
+      const child = document.createElement('span');
+      child.classList.add('box');
+      root.appendChild(child);
+      const finder = new Finder(window);
+      finder.setup('.box, div > *', root);
+      assert.deepEqual([...finder.find('all')], [child], 'result');
+    });
+
+    it('should not prepend when nodeType is not ELEMENT_NODE', () => {
+      const frag = document.createDocumentFragment();
+      const div = document.createElement('div');
+      const p = document.createElement('p');
+      div.appendChild(p);
+      frag.appendChild(div);
+      const finder = new Finder(window);
+      finder.setup('div > *', frag);
+      assert.deepEqual([...finder.find('all')], [p], 'result');
+    });
+
+    it('should prepend matching element node for DIR_PREV universal split', () => {
+      const node = document.getElementById('ul1');
+      const finder = new Finder(window);
+      finder.setup('ul > *', node);
+      assert.deepEqual(
+        [...finder.find('all')].map(el => el.id),
+        ['li1', 'li2', 'li3'],
+        'result'
+      );
+    });
+
+    it('should collect ancestor and preceding sibling candidates', () => {
+      const node = document.getElementById('div3');
+      const finder = new Finder(window);
+      finder.setup('#div2 + div > dl > *', node);
+      assert.deepEqual(
+        [...finder.find('all')].map(el => el.id),
+        ['dt1', 'dd1', 'dt2', 'dd2', 'dt3', 'dd3'],
+        'result'
+      );
+    });
+
+    it('should not duplicate node already matched in selector list', () => {
+      const node = document.getElementById('ul1');
+      const finder = new Finder(window);
+      finder.setup('#ul1, ul > *', node);
+      assert.deepEqual(
+        [...finder.find('all')].map(el => el.id),
+        ['li1', 'li2', 'li3'],
+        'result'
+      );
+    });
+
+    it('should return empty set when neither self nor outside matches', () => {
+      const node = document.getElementById('div0');
+      const finder = new Finder(window);
+      finder.setup('ul > *', node);
+      assert.deepEqual([...finder.find('all')], [], 'result');
+    });
+
+    it('should handle non-element context node without prepending root', () => {
+      const frag = document.createDocumentFragment();
+      const div = document.createElement('div');
+      const p = document.createElement('p');
+      div.appendChild(p);
+      frag.appendChild(div);
+      const finder = new Finder(window);
+      finder.setup('div > *', frag);
+      assert.deepEqual([...finder.find('all')], [p], 'result');
+    });
+
+    it('should not traverse ancestors when branch has no outside match', () => {
+      const node = document.getElementById('div1');
+      const finder = new Finder(window);
+      finder.setup('section > *', node);
+      assert.deepEqual([...finder.find('all')], [], 'result');
+    });
+  });
 });

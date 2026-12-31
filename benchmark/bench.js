@@ -179,7 +179,8 @@ const selectors = [
   '.box:nth-of-type(2n+1)',
   '*',
   '[id]',
-  '[class="content"]'
+  '[class="content"]',
+  '.box .block .block *'
 ];
 
 /* matcher tests */
@@ -433,6 +434,30 @@ const parentNodeQuerySelectorRandom2 = (api, selector, result) => {
   }
 };
 
+const parentNodeQuerySelectorRandom3 = (api, selector) => {
+  let doc, reflow;
+  if (api === 'jsdom') {
+    doc = document;
+    reflow = reflowNode;
+  } else {
+    doc = patchedDoc;
+    reflow = patchedReflow;
+  }
+  const i = Math.floor(Math.random() * 10);
+  const expectedId = `p${i}-0-0`;
+  const node = doc.getElementById(`box${i}`);
+  doc.body.appendChild(reflow);
+  const res = node.querySelector(selector);
+  doc.body.removeChild(reflow);
+  if (res?.id !== expectedId) {
+    throw new Error('result does not match.');
+  }
+  const res2 = node.querySelector(selector);
+  if (res2?.id !== expectedId) {
+    throw new Error('result does not match.');
+  }
+};
+
 const parentNodeQuerySelector = (api, selector, result) => {
   let doc, reflow;
   if (api === 'jsdom') {
@@ -662,6 +687,12 @@ bench
   .add(`patched-jsdom querySelector('${selectors[25]}')`, () => {
     parentNodeQuerySelector('patched-jsdom', selectors[25], 'container');
   })
+  .add(`jsdom querySelector('${selectors[27]}')`, () => {
+    parentNodeQuerySelectorRandom3('jsdom', selectors[27]);
+  })
+  .add(`patched-jsdom querySelector('${selectors[27]}')`, () => {
+    parentNodeQuerySelectorRandom3('patched-jsdom', selectors[27]);
+  })
   .add(`jsdom querySelectorAll('${selectors[19]}')`, () => {
     parentNodeQuerySelectorAll('jsdom', selectors[19], 1000);
   })
@@ -709,6 +740,12 @@ bench
   })
   .add(`patched-jsdom querySelectorAll('${selectors[17]}')`, () => {
     parentNodeQuerySelectorAll('patched-jsdom', selectors[17], 1000);
+  })
+  .add(`jsdom querySelectorAll('${selectors[27]}')`, () => {
+    parentNodeQuerySelectorAll('jsdom', selectors[27], 1000);
+  })
+  .add(`patched-jsdom querySelectorAll('${selectors[27]}')`, () => {
+    parentNodeQuerySelectorAll('patched-jsdom', selectors[27], 1000);
     /*
   }).add(`jsdom matches('${selectors[11]}')`, () => {
     elementMatches('jsdom', selectors[11], false);
