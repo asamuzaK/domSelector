@@ -13,8 +13,6 @@ export declare const isCustomElement: (node: Element, { formAssociated, window }
 export declare const getTextDirectionality: (text: string) => string | null;
 export declare const getContainedTextDirectionality: (nodes: Iterable<Node>, getHostDir: (host: Element) => string) => string | null;
 export declare const getAutoDirectionality: (node: Element, getHostDir: (host: Element) => string) => string | null;
-export declare const getDirectionality: (node: Element, dirCache?: WeakMap<Element, string>) => string | null;
-export declare const getLanguageAttribute: (node: Element, langCache?: WeakMap<Element, string>) => string | null;
 export declare const isContentEditable: (node: Element) => boolean;
 export declare const isInDisabledFieldset: (node: Element) => boolean;
 export declare const isBarredFromConstraintValidation: (node: Element) => boolean;

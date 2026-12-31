@@ -7,6 +7,10 @@ export declare class PseudoClassEvaluator {
     private #evaluateLogicalPseudo;
     private #createTwigBranch;
     private #evaluatePseudoClassFunc;
+    private #matchDirectionPseudoClass;
+    private #getDirectionality;
+    private #matchLanguagePseudoClass;
+    private #getLanguageAttribute;
     private #matchActivePseudoClass;
     private #matchDefaultPseudoClass;
     private #matchDisabledPseudoClass;
