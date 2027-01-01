@@ -174,7 +174,7 @@ export const matchPlaceholderShownPseudoClass = (node, keys) => {
   } else if (node.hasAttribute('placeholder')) {
     placeholder = node.getAttribute('placeholder');
   }
-  if (typeof placeholder === 'string' && !/[\r\n]/.test(placeholder)) {
+  if (typeof placeholder === 'string') {
     let targetNode;
     const { localName } = node;
     if (localName === 'textarea') {
