@@ -22,7 +22,6 @@ export declare class PseudoClassEvaluator {
     private #hasCheckedRadioInGroup;
     private #matchIndeterminatePseudoClass;
     private #matchLocalLinkPseudoClass;
-    private #matchTargetPseudoClass;
     private #satisfiesConstraints;
     private #isValidCandidate;
     private #matchValidityPseudoClass;

@@ -6,7 +6,12 @@
 
 /* import */
 import { LRUCache } from 'lru-cache';
-import { isContentEditable, isInDisabledFieldset } from './utility.js';
+import {
+  getTargetElement,
+  getURLFragments,
+  isContentEditable,
+  isInDisabledFieldset
+} from './utility.js';
 
 /* constants */
 import {
@@ -184,12 +189,18 @@ export const isHTML = node => {
  * @returns {boolean} True if the node is the current URL target.
  */
 export const isTarget = node => {
-  if (!node?.nodeType === ELEMENT_NODE || !node.id) {
+  if (node?.nodeType !== ELEMENT_NODE) {
     return false;
   }
-  const document = node.ownerDocument;
-  const { hash } = new URL(document.URL);
-  return hash === `#${node.id}` && document.contains(node);
+  // Search the document only for a node that can be the target.
+  const { ownerDocument } = node;
+  const id = node.getAttribute('id');
+  const name = node.getAttribute('name');
+  return (
+    getURLFragments(ownerDocument).some(
+      fragment => fragment === id || fragment === name
+    ) && node === getTargetElement(ownerDocument)
+  );
 };
 
 /**

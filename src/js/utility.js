@@ -547,6 +547,52 @@ export const getFormOwner = node => {
 };
 
 /**
+ * Get the fragment of a document URL, as is and percent-decoded.
+ * @param {Document} document - The Document node.
+ * @returns {Array<string>} - The fragments, empty if the URL has none.
+ */
+export const getURLFragments = document => {
+  const { URL: url } = document;
+  const index = url.indexOf('#');
+  const fragment = index < 0 ? '' : url.substring(index + 1);
+  if (!fragment) {
+    return [];
+  }
+  if (!fragment.includes('%')) {
+    return [fragment];
+  }
+  // Unlike decodeURIComponent(), this does not throw for a malformed "%".
+  const bytes = fragment.replace(/%([\da-f]{2})/gi, (_, hex) =>
+    String.fromCharCode(parseInt(hex, 16))
+  );
+  const decoded = new TextDecoder('utf-8', { ignoreBOM: true }).decode(
+    Uint8Array.from(bytes, char => char.charCodeAt(0))
+  );
+  return [fragment, decoded];
+};
+
+/**
+ * Get the target element of a document.
+ * @see https://html.spec.whatwg.org/multipage/browsing-the-web.html#select-the-indicated-part
+ * @param {Document} document - The Document node.
+ * @returns {?Element} - The target element, or null if there is none.
+ */
+export const getTargetElement = document => {
+  for (const fragment of getURLFragments(document)) {
+    const node = document.getElementById(fragment);
+    if (node) {
+      return node;
+    }
+    for (const item of document.getElementsByName(fragment)) {
+      if (item.localName === 'a' && item.namespaceURI === NS_HTML) {
+        return item;
+      }
+    }
+  }
+  return null;
+};
+
+/**
  * Check if a node is visible.
  * @param {Element} node - The Element node.
  * @returns {boolean} - True if the node is visible.

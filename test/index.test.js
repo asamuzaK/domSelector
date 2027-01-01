@@ -2821,6 +2821,63 @@ describe('DOMSelector', () => {
       );
     });
 
+    it('should match :target by the encoded URL fragment', () => {
+      for (const [fragment, id] of [
+        ['日本語', '日本語'],
+        ['Caf%C3%A9', 'Café'],
+        ['foo bar', 'foo bar'],
+        ['100%', '100%'],
+        ['a%20b', 'a%20b'],
+        ['%FF', '\uFFFD'],
+        ['foo', 'foo']
+      ]) {
+        const { window: win } = new JSDOM('<div></div><div></div>', {
+          url: `https://example.com/#${fragment}`
+        });
+        const [target, other] = win.document.querySelectorAll('div');
+        target.id = id;
+        other.id = 'a b';
+        const domSelector = new DOMSelector(win);
+        assert.deepEqual(
+          domSelector.querySelectorAll(':target', win.document),
+          [target],
+          `querySelectorAll ${fragment}`
+        );
+        assert.strictEqual(domSelector.matches(':target', target), true);
+        assert.strictEqual(domSelector.matches(':target', other), false);
+        win.close();
+      }
+    });
+
+    it('should match :target for the first indicated element only', () => {
+      const { window: win } = new JSDOM(
+        `<svg><a name="foo"></a></svg>
+        <p name="foo"></p>
+        <a name="foo" id="name1"></a>
+        <a name="foo" id="name2"></a>
+        <a name="bar"></a>
+        <p id="bar" class="id1"></p>
+        <p id="bar" class="id2"></p>`,
+        { url: 'https://example.com/#foo' }
+      );
+      const { document: doc } = win;
+      const domSelector = new DOMSelector(win);
+      const getTargets = () => {
+        domSelector.clear();
+        const nodes = [...doc.querySelectorAll('*')].filter(node =>
+          domSelector.matches(':target', node)
+        );
+        assert.deepEqual(domSelector.querySelectorAll(':target', doc), nodes);
+        return nodes;
+      };
+      assert.deepEqual(getTargets(), [doc.getElementById('name1')]);
+      win.location.hash = '#bar';
+      assert.deepEqual(getTargets(), [doc.querySelector('.id1')]);
+      win.location.hash = '#baz';
+      assert.deepEqual(getTargets(), []);
+      win.close();
+    });
+
     it('should not match form pseudo-classes on other non-HTML elements', () => {
       const div0 = document.getElementById('div0');
       const svgDetails = document.createElementNS(
