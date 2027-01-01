@@ -5223,7 +5223,7 @@ describe('Evaluator', () => {
       assert.strictEqual(res, true, 'result');
     });
 
-    it('should return false for :placeholder-shown with newlines', () => {
+    it('should match :placeholder-shown with newlines', () => {
       const leaf = {
         children: null,
         name: 'placeholder-shown',
@@ -5237,7 +5237,7 @@ describe('Evaluator', () => {
       const evaluator = new Evaluator(window);
       evaluator.setup(':placeholder-shown', node);
       const res = evaluator.matchPseudoClassSelector(leaf, node, {});
-      assert.strictEqual(res, false, 'result');
+      assert.strictEqual(res, true, 'result');
     });
 
     it('should match :placeholder-shown for empty <textarea>', () => {
@@ -5255,6 +5255,40 @@ describe('Evaluator', () => {
       evaluator.setup(':placeholder-shown', node);
       const res = evaluator.matchPseudoClassSelector(leaf, node, {});
       assert.strictEqual(res, true, 'result');
+    });
+
+    it('should match :placeholder-shown for empty <textarea> with newlines', () => {
+      const leaf = {
+        children: null,
+        name: 'placeholder-shown',
+        type: PS_CLASS_SELECTOR
+      };
+      const node = document.createElement('textarea');
+      node.setAttribute('placeholder', 'foo\nbar');
+      node.value = '';
+      const parent = document.getElementById('div0');
+      parent.appendChild(node);
+      const evaluator = new Evaluator(window);
+      evaluator.setup(':placeholder-shown', node);
+      const res = evaluator.matchPseudoClassSelector(leaf, node, {});
+      assert.strictEqual(res, true, 'result');
+    });
+
+    it('should return false for :placeholder-shown on <textarea> with newlines and value set', () => {
+      const leaf = {
+        children: null,
+        name: 'placeholder-shown',
+        type: PS_CLASS_SELECTOR
+      };
+      const node = document.createElement('textarea');
+      node.setAttribute('placeholder', 'foo\nbar');
+      node.value = 'baz';
+      const parent = document.getElementById('div0');
+      parent.appendChild(node);
+      const evaluator = new Evaluator(window);
+      evaluator.setup(':placeholder-shown', node);
+      const res = evaluator.matchPseudoClassSelector(leaf, node, {});
+      assert.strictEqual(res, false, 'result');
     });
 
     it('should match :checked for checkbox with checked attribute', () => {

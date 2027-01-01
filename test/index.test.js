@@ -2805,6 +2805,22 @@ describe('DOMSelector', () => {
       ]);
     });
 
+    it('should match :placeholder-shown on textarea with multi-line placeholder', () => {
+      const div0 = document.getElementById('div0');
+      const textarea = document.createElement('textarea');
+      textarea.setAttribute('placeholder', 'line 1\nline 2');
+      div0.appendChild(textarea);
+      const domSelector = new DOMSelector(window);
+      assert.strictEqual(
+        domSelector.matches(':placeholder-shown', textarea),
+        true
+      );
+      assert.deepEqual(
+        domSelector.querySelectorAll(':placeholder-shown', div0),
+        [textarea]
+      );
+    });
+
     it('should not match form pseudo-classes on other non-HTML elements', () => {
       const div0 = document.getElementById('div0');
       const svgDetails = document.createElementNS(

@@ -495,10 +495,18 @@ describe('matcher', () => {
       assert.strictEqual(res, false, 'result');
     });
 
-    it('should return false for textarea with multiline placeholder', () => {
+    it('should return true for empty textarea with multiline placeholder', () => {
       const node = document.createElement('textarea');
       node.setAttribute('placeholder', 'foo\nbar');
       node.value = '';
+      const res = func(node, keys);
+      assert.strictEqual(res, true, 'result');
+    });
+
+    it('should return false for textarea with value and multiline placeholder', () => {
+      const node = document.createElement('textarea');
+      node.setAttribute('placeholder', 'foo\nbar');
+      node.value = 'baz';
       const res = func(node, keys);
       assert.strictEqual(res, false, 'result');
     });
@@ -508,6 +516,22 @@ describe('matcher', () => {
       node.value = '';
       const res = func(node, keys);
       assert.strictEqual(res, false, 'result');
+    });
+
+    it('should return true for empty input with multiline placeholder', () => {
+      const node = document.createElement('input');
+      node.setAttribute('placeholder', 'foo\r\nbar');
+      node.value = '';
+      const res = func(node, keys);
+      assert.strictEqual(res, true, 'result');
+    });
+
+    it('should return true for empty input with empty placeholder attribute', () => {
+      const node = document.createElement('input');
+      node.setAttribute('placeholder', '');
+      node.value = '';
+      const res = func(node, keys);
+      assert.strictEqual(res, true, 'result');
     });
 
     it('should return true for default input with empty placeholder', () => {
