@@ -1591,6 +1591,28 @@ describe('PseudoClassEvaluator', () => {
       );
       fieldset.remove();
     });
+
+    it('returns null when no ancestor <select> exists', () => {
+      const detachedOption = document.createElement('option');
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(
+          astDisabled,
+          detachedOption,
+          {}
+        ),
+        false,
+        'detached <option> is not disabled'
+      );
+
+      const wrapper = document.createElement('div');
+      const nestedOption = document.createElement('option');
+      wrapper.appendChild(nestedOption);
+      assert.strictEqual(
+        pseudoEvaluator.matchPseudoClassSelector(astEnabled, nestedOption, {}),
+        true,
+        '<option> inside non-select ancestor remains enabled'
+      );
+    });
   });
 
   describe('match :empty pseudo-class', () => {
