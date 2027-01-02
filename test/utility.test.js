@@ -1362,6 +1362,110 @@ describe('utility functions', () => {
     });
   });
 
+  describe('get URL fragments', () => {
+    const func = util.getURLFragments;
+    const createDocument = url => new JSDOM('', { url }).window.document;
+
+    it('should get empty array if URL has no fragment', () => {
+      for (const url of [
+        'about:blank',
+        'https://example.com/',
+        'https://example.com/#'
+      ]) {
+        assert.deepEqual(func(createDocument(url)), [], url);
+      }
+    });
+
+    it('should get fragment', () => {
+      const res = func(createDocument('https://example.com/?a=b#foo#bar'));
+      assert.deepEqual(res, ['foo#bar'], 'result');
+    });
+
+    it('should get fragment as is and decoded', () => {
+      const res = func(createDocument('https://example.com/#%E3%81%82%20b'));
+      assert.deepEqual(res, ['%E3%81%82%20b', '\u3042 b'], 'result');
+    });
+
+    it('should encode non-ASCII characters and decode them again', () => {
+      const res = func(createDocument('https://example.com/#\u3042'));
+      assert.deepEqual(res, ['%E3%81%82', '\u3042'], 'result');
+    });
+
+    it('should not throw for malformed percent encoding', () => {
+      const res = func(createDocument('https://example.com/#100%&%zz%41'));
+      assert.deepEqual(res, ['100%&%zz%41', '100%&%zzA'], 'result');
+    });
+
+    it('should replace invalid UTF-8', () => {
+      const res = func(createDocument('https://example.com/#%FF'));
+      assert.deepEqual(res, ['%FF', '\uFFFD'], 'result');
+    });
+
+    it('should keep byte order mark', () => {
+      const res = func(createDocument('https://example.com/#%EF%BB%BFa'));
+      assert.deepEqual(res, ['%EF%BB%BFa', '\uFEFFa'], 'result');
+    });
+  });
+
+  describe('get target element', () => {
+    const func = util.getTargetElement;
+    const createDocument = (hash, body) =>
+      new JSDOM(body, { url: `https://example.com/${hash}` }).window.document;
+
+    it('should get null if URL has no fragment', () => {
+      const res = func(createDocument('', '<p id=""></p><a name=""></a>'));
+      assert.strictEqual(res, null, 'result');
+    });
+
+    it('should get null if nothing matches', () => {
+      const res = func(createDocument('#foo', '<p id="bar"></p>'));
+      assert.strictEqual(res, null, 'result');
+    });
+
+    it('should get first element with the id', () => {
+      const doc = createDocument(
+        '#foo',
+        '<p id="foo"></p><div id="foo"></div>'
+      );
+      assert.strictEqual(func(doc), doc.querySelector('p'), 'result');
+    });
+
+    it('should get element by decoded fragment', () => {
+      const doc = createDocument('#%E3%81%82', '<p id="\u3042"></p>');
+      assert.strictEqual(func(doc), doc.querySelector('p'), 'result');
+    });
+
+    it('should prefer fragment as is over decoded fragment', () => {
+      const doc = createDocument('#%41', '<p id="A"></p><div id="%41"></div>');
+      assert.strictEqual(func(doc), doc.querySelector('div'), 'result');
+    });
+
+    it('should get anchor by name', () => {
+      const doc = createDocument('#foo', '<a name="foo"></a>');
+      assert.strictEqual(func(doc), doc.querySelector('a'), 'result');
+    });
+
+    it('should prefer id over name', () => {
+      const doc = createDocument('#foo', '<a name="foo"></a><p id="foo"></p>');
+      assert.strictEqual(func(doc), doc.querySelector('p'), 'result');
+    });
+
+    it('should ignore name of other elements', () => {
+      const doc = createDocument(
+        '#foo',
+        '<input name="foo"><a name="foo"></a>'
+      );
+      assert.strictEqual(func(doc), doc.querySelector('a'), 'result');
+      doc.querySelector('a').remove();
+      assert.strictEqual(func(doc), null, 'result');
+    });
+
+    it('should ignore name of anchor not in the HTML namespace', () => {
+      const doc = createDocument('#foo', '<svg><a name="foo"></a></svg>');
+      assert.strictEqual(func(doc), null, 'result');
+    });
+  });
+
   describe('is node visible', () => {
     const func = util.isVisible;
 
