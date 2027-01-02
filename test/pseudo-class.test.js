@@ -6541,6 +6541,24 @@ describe('PseudoClassEvaluator', () => {
       assert.strictEqual(evalExpectedDir(node, 'ltr', dirCache), true);
     });
 
+    it('should inherit directionality from a link', () => {
+      for (const href of ['https://example.com/', 'mailto:a@b.c', null]) {
+        const link = document.createElement('a');
+        if (href) {
+          link.href = href;
+        }
+        link.dir = 'rtl';
+        const node = document.createElement('span');
+        link.appendChild(node);
+        document.getElementById('div0').appendChild(link);
+        assert.strictEqual(
+          evalExpectedDir(node, 'rtl', dirCache),
+          true,
+          `href: ${href}`
+        );
+      }
+    });
+
     it('should inherit ltr directionality for div in fragment', () => {
       const node = document.createElement('div');
       node.textContent = '\u05EA';

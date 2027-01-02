@@ -738,6 +738,19 @@ describe('utility functions', () => {
         'light slot'
       );
     });
+
+    it('should recurse into a slot inside a detached link', () => {
+      const link = document.createElement('a');
+      link.href = 'https://example.com/';
+      const slot = document.createElement('slot');
+      slot.textContent = '\u05d0';
+      link.appendChild(slot);
+      assert.strictEqual(
+        func(link.childNodes, () => 'ltr'),
+        'rtl',
+        'slot in detached link'
+      );
+    });
   });
 
   describe('get auto directionality', () => {

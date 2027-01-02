@@ -345,7 +345,8 @@ export const getContainedTextDirectionality = (nodes, getHostDir) => {
       !dir &&
       !KEYS_NODE_DIR_EXCLUDE.has(localName)
     ) {
-      const host = localName === 'slot' && node.getRootNode().host;
+      const root = localName === 'slot' && node.getRootNode();
+      const host = root.nodeType === DOCUMENT_FRAGMENT_NODE && root.host;
       res = host
         ? getHostDir(host)
         : getContainedTextDirectionality(childNodes, getHostDir);

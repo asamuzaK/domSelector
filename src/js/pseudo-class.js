@@ -658,7 +658,10 @@ export class PseudoClassEvaluator {
       );
     } else if (localName !== 'input' || node.type !== 'tel') {
       // For the top nodes of a shadow tree, it is the shadow host that counts.
-      const parent = parentNode?.host ?? parentNode;
+      // Other nodes, e.g. links, can have a host property of their own.
+      const host =
+        parentNode?.nodeType === DOCUMENT_FRAGMENT_NODE && parentNode.host;
+      const parent = host || parentNode;
       if (parent) {
         result = this.#getDirectionality(parent);
       }
