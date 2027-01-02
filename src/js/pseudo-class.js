@@ -878,6 +878,44 @@ export class PseudoClassEvaluator {
   }
 
   /**
+   * Gets the nearest ancestor select of an option or optgroup element.
+   * @private
+   * @see https://html.spec.whatwg.org/multipage/form-elements.html#option-element-nearest-ancestor-select
+   * @param {Element} node - The Element node.
+   * @returns {Element|null} The select element, or null.
+   */
+  #getNearestAncestorSelect(node) {
+    // The standard does not count the node itself, but browsers do.
+    let inOptgroup = node.localName === 'optgroup';
+    let parent = node.parentNode;
+    while (parent) {
+      if (parent.namespaceURI === NS_HTML) {
+        switch (parent.localName) {
+          case 'select': {
+            return parent;
+          }
+          case 'optgroup': {
+            if (inOptgroup) {
+              return null;
+            }
+            inOptgroup = true;
+            break;
+          }
+          case 'datalist':
+          case 'hr':
+          case 'option':
+          case 'selectedcontent': {
+            return null;
+          }
+          default:
+        }
+      }
+      parent = parent.parentNode;
+    }
+    return null;
+  }
+
+  /**
    * Evaluates the :disabled and :enabled pseudo-classes with tree-caching.
    * @private
    * @param {string} astName - The pseudo-class name ('disabled' or 'enabled').
@@ -921,8 +959,15 @@ export class PseudoClassEvaluator {
       ) {
         isDisabled = true;
       }
-    } else if (localName !== 'optgroup') {
-      isDisabled = isInDisabledFieldset(node);
+    }
+    if (!isDisabled) {
+      if (localName === 'option' || localName === 'optgroup') {
+        const select = this.#getNearestAncestorSelect(node);
+        isDisabled =
+          !!select && this.#matchDisabledPseudoClass('disabled', select);
+      } else {
+        isDisabled = isInDisabledFieldset(node);
+      }
     }
     if (isDisabled) {
       this.#psDisabledCache.set(node, isDisabled);

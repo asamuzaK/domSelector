@@ -7845,6 +7845,8 @@ describe('local wpt test cases', () => {
           document.getElementById('input_nested'),
           document.getElementById('button_nested'),
           document.getElementById('select_nested'),
+          document.getElementById('optgroup_nested'),
+          document.getElementById('option_nested'),
           document.getElementById('textarea_nested'),
           document.getElementById('fieldset_nested2'),
           document.getElementById('input_nested2')
