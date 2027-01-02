@@ -2544,6 +2544,36 @@ describe('domSelector regression tests', () => {
     });
   });
 
+  describe('element-scoped querySelector() with :has()', () => {
+    const html =
+      '<div id="r"><p id="p1"></p><p id="p2"></p><p id="p3" class="x"><i id="i1"></i></p><p id="p4"></p></div>';
+    const selectors = [
+      'p:not(:has([title]) > *):nth-child(3)',
+      'p:not(:has([id="i1"]) > :nth-child(-n+2))'
+    ];
+
+    for (const selector of selectors) {
+      it(`should find p3 with ${selector}`, () => {
+        const { document } = jsdom(html).window;
+        const root = document.getElementById('r');
+        const first = root.querySelector(selector);
+        assert.strictEqual(first, root.querySelectorAll(selector)[0]);
+        assert.strictEqual(first, document.getElementById('p3'));
+      });
+    }
+
+    it('should return null when no child matches :has([class] .a) > i', () => {
+      const html =
+        '<i id="r"><b><i class="a"></i><i></i><i></i></b><i><b class="a"></b></i></i>';
+      const { document } = jsdom(html).window;
+      const root = document.getElementById('r');
+      const selector = ':has([class] .a) > i';
+      const first = root.querySelector(selector);
+      assert.strictEqual(first, root.querySelectorAll(selector)[0] ?? null);
+      assert.strictEqual(first, null);
+    });
+  });
+
   describe('#379 - https://github.com/asamuzaK/domSelector/issues/379', () => {
     it('should match', () => {
       const html = '<input id="input" required maxlength="25">';
