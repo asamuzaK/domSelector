@@ -13,6 +13,7 @@ export declare class PseudoClassEvaluator {
     private #getLanguageAttribute;
     private #matchActivePseudoClass;
     private #matchDefaultPseudoClass;
+    private #getNearestAncestorSelect;
     private #matchDisabledPseudoClass;
     private #matchEmptyPseudoClass;
     private #matchFocusPseudoClass;

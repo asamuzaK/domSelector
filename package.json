@@ -28,7 +28,7 @@
     "bidi-js": "^1.1.0",
     "css-tree": "^3.2.1",
     "is-potential-custom-element-name": "^1.0.1",
-    "lru-cache": "^11.6.8"
+    "lru-cache": "^11.6.9"
   },
   "devDependencies": {
     "@types/css-tree": "^3.2.0",
@@ -38,21 +38,21 @@
     "commander": "^15.1.0",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.3.0",
-    "eslint-plugin-jsdoc": "^65.12.0",
+    "eslint-plugin-jsdoc": "^65.12.3",
     "eslint-plugin-prettier": "^5.5.7",
     "eslint-plugin-regexp": "^3.3.3",
     "eslint-plugin-unicorn": "^81.0.2",
-    "glob": "^15.0.20",
+    "glob": "^15.0.21",
     "globals": "^17.15.1",
     "jsdom": "^31.3.0",
-    "minimatch": "^11.0.31",
+    "minimatch": "^11.0.33",
     "mitata": "^1.0.34",
     "mocha": "^12.0.3",
     "neostandard": "^0.14.2",
     "prettier": "^3.10.3",
     "prettier-plugin-brace-style": "^0.10.4",
     "sinon": "^22.1.0",
-    "tinybench": "^6.2.6",
+    "tinybench": "^6.2.7",
     "typescript": "^7.1.2",
     "wpt-runner": "^7.0.0"
   },
@@ -82,5 +82,5 @@
   "engines": {
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   },
-  "version": "10.0.11"
+  "version": "10.0.12"
 }
