@@ -1890,8 +1890,7 @@ export class PseudoClassEvaluator {
             }
           }
         }
-        const walker = this.#evaluator.createTreeWalker(node);
-        traverseNode(node, walker);
+        const walker = this.#evaluator.createTreeWalker(node, { force: true });
         let currentNode = walker.firstChild();
         while (currentNode) {
           if (this.#checkNode(currentNode, leaves, remainingLeaves, opt)) {
