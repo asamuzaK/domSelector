@@ -34,6 +34,7 @@ import {
 
 /* constants */
 import {
+  CDATA_SECTION_NODE,
   CLASS_SELECTOR,
   COMBINATOR,
   DIR_NEXT,
@@ -984,6 +985,7 @@ export class PseudoClassEvaluator {
   /**
    * Evaluates the :empty pseudo-class.
    * @private
+   * @see https://drafts.csswg.org/selectors-4/#the-empty-pseudo
    * @param {Element} node - The Element node.
    * @returns {boolean} True if matched, otherwise false.
    */
@@ -996,16 +998,18 @@ export class PseudoClassEvaluator {
       whatToShow: SHOW_ALL
     });
     let refNode = walker.firstChild();
-    let bool;
     while (refNode) {
-      bool =
-        refNode.nodeType !== ELEMENT_NODE && refNode.nodeType !== TEXT_NODE;
-      if (!bool) {
-        break;
+      const { data, nodeType } = refNode;
+      // Text without data does not count.
+      if (
+        nodeType === ELEMENT_NODE ||
+        ((nodeType === TEXT_NODE || nodeType === CDATA_SECTION_NODE) && data)
+      ) {
+        return false;
       }
       refNode = walker.nextSibling();
     }
-    return bool;
+    return true;
   }
 
   /**
