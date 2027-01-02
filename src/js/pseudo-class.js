@@ -21,6 +21,7 @@ import {
   generateException,
   getAutoDirectionality,
   getFormOwner,
+  getTargetElement,
   getType,
   isBarredFromConstraintValidation,
   isCustomElement,
@@ -113,6 +114,7 @@ export class PseudoClassEvaluator {
   #psValidCache;
   #setPool = [];
   #setPoolIndex = 0;
+  #targetElement;
 
   /**
    * @param {import('./evaluator.js').Evaluator} evaluator - The Evaluator instance.
@@ -147,6 +149,7 @@ export class PseudoClassEvaluator {
     this.#nthIndexCache = null;
     this.#setPool = [];
     this.#setPoolIndex = 0;
+    this.#targetElement = undefined;
   }
 
   /**
@@ -311,7 +314,10 @@ export class PseudoClassEvaluator {
         return this.#matchLocalLinkPseudoClass(node);
       }
       case 'target': {
-        return this.#matchTargetPseudoClass(node);
+        if (this.#targetElement === undefined) {
+          this.#targetElement = getTargetElement(this.#evaluator.document);
+        }
+        return node === this.#targetElement;
       }
       // No-op pseudo-classes.
       case 'host': {
@@ -1202,24 +1208,6 @@ export class PseudoClassEvaluator {
       return attrURL.origin === origin && attrURL.pathname === pathname;
     }
     return false;
-  }
-
-  /**
-   * Evaluates the :target pseudo-class.
-   * @private
-   * @param {Element} node - The Element node.
-   * @returns {boolean} True if matched, otherwise false.
-   */
-  #matchTargetPseudoClass(node) {
-    if (!this.#documentURL) {
-      this.#documentURL = new URL(this.#evaluator.document.URL);
-    }
-    const { hash } = this.#documentURL;
-    return !!(
-      hash &&
-      hash === `#${node.id}` &&
-      this.#evaluator.document.contains(node)
-    );
   }
 
   /**

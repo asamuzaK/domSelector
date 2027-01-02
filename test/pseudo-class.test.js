@@ -5947,7 +5947,8 @@ describe('PseudoClassEvaluator', () => {
       const originalDoc = mockEvaluator.document;
       mockEvaluator.document = {
         URL: 'http://localhost/#other',
-        contains: originalDoc.contains.bind(originalDoc)
+        getElementById: originalDoc.getElementById.bind(originalDoc),
+        getElementsByName: originalDoc.getElementsByName.bind(originalDoc)
       };
       assert.strictEqual(
         pseudoEvaluator.matchPseudoClassSelector(targetAst, div, {}),
