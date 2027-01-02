@@ -180,7 +180,8 @@ const selectors = [
   '*',
   '[id]',
   '[class="content"]',
-  '.box .block .block *'
+  '.box .block .block *',
+  '.box .block .content'
 ];
 
 /* matcher tests */
@@ -693,6 +694,12 @@ bench
   .add(`patched-jsdom querySelector('${selectors[27]}')`, () => {
     parentNodeQuerySelectorRandom3('patched-jsdom', selectors[27]);
   })
+  .add(`jsdom querySelector('${selectors[28]}')`, () => {
+    parentNodeQuerySelectorRandom('jsdom', selectors[28], 'p');
+  })
+  .add(`patched-jsdom querySelector('${selectors[28]}')`, () => {
+    parentNodeQuerySelectorRandom('patched-jsdom', selectors[28], 'p');
+  })
   .add(`jsdom querySelectorAll('${selectors[19]}')`, () => {
     parentNodeQuerySelectorAll('jsdom', selectors[19], 1000);
   })
@@ -746,6 +753,12 @@ bench
   })
   .add(`patched-jsdom querySelectorAll('${selectors[27]}')`, () => {
     parentNodeQuerySelectorAll('patched-jsdom', selectors[27], 1000);
+  })
+  .add(`jsdom querySelectorAll('${selectors[28]}')`, () => {
+    parentNodeQuerySelectorAll('jsdom', selectors[28], 1000);
+  })
+  .add(`patched-jsdom querySelectorAll('${selectors[28]}')`, () => {
+    parentNodeQuerySelectorAll('patched-jsdom', selectors[28], 1000);
     /*
   }).add(`jsdom matches('${selectors[11]}')`, () => {
     elementMatches('jsdom', selectors[11], false);

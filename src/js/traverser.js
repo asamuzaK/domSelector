@@ -8,6 +8,7 @@ import {
   canUseFastClassSearch,
   canUseFastIdSearch,
   canUseFastTagSearch,
+  isPreceding,
   traverseNode
 } from './utility.js';
 
@@ -20,9 +21,13 @@ import {
   TYPE_SELECTOR,
   PS_ELEMENT_SELECTOR,
   SHOW_CONTAINER,
+  SHOW_ELEMENT,
   TARGET_ALL,
   TARGET_FIRST
 } from './constant.js';
+
+/* max number of nodes to check one by one instead of using a collection */
+const MAX_NODES = 32;
 
 /* types */
 /**
@@ -382,7 +387,7 @@ export class DOMTraverser {
             return matchedNode;
           }
         } else {
-          return matchedNode;
+          return this.findEarlierMatch(matchedNode, node, branch);
         }
       }
     }
@@ -395,7 +400,7 @@ export class DOMTraverser {
       while (refNode) {
         const matchedNode = this.matchNodeNext(refNode, branch, 1, entryCombo);
         if (matchedNode) {
-          return matchedNode;
+          return this.findEarlierMatch(matchedNode, refNode, branch);
         }
         [refNode] = this.findNodeWalker(entryLeaves, refNode, {
           targetType,
@@ -407,31 +412,105 @@ export class DOMTraverser {
   }
 
   /**
+   * Finds the first match in tree order, given the first entry node that has a
+   * match. Another entry node, nested between the two, can have an earlier one.
+   * @param {Element} matchedNode - The match of the entry node.
+   * @param {Element} entryNode - The entry node.
+   * @param {Array<import('./processor.js').ProcessedBranch>} branch - The selector branch.
+   * @returns {Element} The first match, which may be the matched node itself.
+   */
+  findEarlierMatch(matchedNode, entryNode, branch) {
+    const { combo, leaves } = branch[0];
+    const { parentNode } = entryNode;
+    // With a descendant combinator, the outer node has the first match.
+    // As in yieldDescendantMatches(), an ID is taken as unique.
+    if (combo.name === ' ' || leaves[0].type === ID_SELECTOR || !parentNode) {
+      return matchedNode;
+    }
+    const walker = this.createTreeWalker(parentNode, {
+      force: true,
+      whatToShow: SHOW_ELEMENT
+    });
+    walker.currentNode = entryNode;
+    const nodes = [];
+    let refNode = walker.nextNode();
+    while (refNode && refNode !== matchedNode && nodes.length < MAX_NODES) {
+      nodes.push(refNode);
+      refNode = walker.nextNode();
+    }
+    // Usually, there are only a few nodes in between, and none is nested.
+    if (
+      refNode === matchedNode &&
+      !nodes.some(
+        node =>
+          node.parentNode !== parentNode &&
+          this.#evaluator.matchLeaves(leaves, node)
+      )
+    ) {
+      return matchedNode;
+    }
+    return this.matchNodeNext(
+      combo.name === '>' ? entryNode : parentNode,
+      branch,
+      0,
+      { name: ' ' },
+      matchedNode,
+      parentNode
+    );
+  }
+
+  /**
    * Matches a node in the next direction.
    * @param {Element} node - The starting node.
    * @param {Array<import('./processor.js').ProcessedBranch>} branch - The selector branch.
    * @param {number} index - The branch index.
    * @param {object} combo - The combinator AST.
-   * @returns {Element|null} The matched node or null.
+   * @param {Element|null} [matchedNode] - A known match, only an earlier one replaces it.
+   * @param {Node|null} [parentNode] - The parent of the node that has the known match.
+   * @returns {Element|null} The first match in tree order or null.
    */
-  matchNodeNext(node, branch, index, combo) {
+  matchNodeNext(
+    node,
+    branch,
+    index,
+    combo,
+    matchedNode = null,
+    parentNode = null
+  ) {
     const { combo: nextCombo, leaves } = branch[index];
     const twig = {
       combo,
       leaves
     };
-    for (const nextNode of this.yieldCombinatorMatches(twig, node, {
-      dir: DIR_NEXT
-    })) {
+    const bounds = { boundaryNode: matchedNode };
+    for (const nextNode of this.yieldCombinatorMatches(
+      twig,
+      node,
+      { dir: DIR_NEXT },
+      bounds
+    )) {
       if (index === branch.length - 1) {
         return nextNode;
       }
+      // The siblings of a node that has a match do not have an earlier one.
+      if (parentNode && nextNode.parentNode === parentNode) {
+        continue;
+      }
       const result = this.matchNodeNext(nextNode, branch, index + 1, nextCombo);
       if (result) {
-        return result;
+        // Only descendants can be nested. If the next combinator is a descendant
+        // combinator too, the outer node has the first match.
+        if (combo.name !== ' ' || nextCombo.name === ' ') {
+          return result;
+        }
+        ({ parentNode } = nextNode);
+        if (!matchedNode || isPreceding(result, matchedNode)) {
+          matchedNode = result;
+          bounds.boundaryNode = result;
+        }
       }
     }
-    return null;
+    return matchedNode;
   }
 
   /**
@@ -439,9 +518,10 @@ export class DOMTraverser {
    * @param {import('./processor.js').ProcessedBranch} twig - The twig object.
    * @param {Element} node - The Element node.
    * @param {import('../index.js').FindOptions} [opt] - Options.
+   * @param {TraversalOptions} [bounds] - The boundary for descendants, can be set while iterating.
    * @yields {Element} The matched node.
    */
-  *yieldCombinatorMatches(twig, node, opt = {}) {
+  *yieldCombinatorMatches(twig, node, opt = {}, bounds = {}) {
     const {
       combo: { name: comboName },
       leaves
@@ -500,7 +580,8 @@ export class DOMTraverser {
           for (const refNode of this.yieldDescendantMatches(
             leaves,
             node,
-            opt
+            opt,
+            bounds
           )) {
             yield refNode;
           }
@@ -528,9 +609,10 @@ export class DOMTraverser {
    * @param {Array<object>} leaves - The AST leaves.
    * @param {DocumentFragment|Element} baseNode - The base Element node or Element.shadowRoot.
    * @param {import('../index.js').FindOptions} opt - Options.
+   * @param {TraversalOptions} [bounds] - The boundary, can be set while iterating.
    * @yields {Element} The matched node.
    */
-  *yieldDescendantMatches(leaves, baseNode, opt) {
+  *yieldDescendantMatches(leaves, baseNode, opt, bounds = {}) {
     const [leaf] = leaves;
     const { type: leafType } = leaf;
     const leafName = this.#evaluator.getUnescapedName(leaf);
@@ -563,6 +645,12 @@ export class DOMTraverser {
           for (let i = 0, len = collection.length; i < len; i++) {
             const item = collection[i];
             if (
+              bounds.boundaryNode &&
+              !isPreceding(item, bounds.boundaryNode)
+            ) {
+              return;
+            }
+            if (
               isSimple ||
               this.#evaluator.matchLeaves(filterLeaves, item, opt)
             ) {
@@ -578,6 +666,12 @@ export class DOMTraverser {
           const collection = baseNode.getElementsByTagName(leafName);
           for (let i = 0, len = collection.length; i < len; i++) {
             const item = collection[i];
+            if (
+              bounds.boundaryNode &&
+              !isPreceding(item, bounds.boundaryNode)
+            ) {
+              return;
+            }
             if (
               isSimple ||
               this.#evaluator.matchLeaves(filterLeaves, item, opt)
@@ -597,7 +691,7 @@ export class DOMTraverser {
         // no-op
       }
     }
-    yield* this.yieldFallbackDescendantMatches(baseNode, leaves, opt);
+    yield* this.yieldFallbackDescendantMatches(baseNode, leaves, opt, bounds);
   }
 
   /**
@@ -605,13 +699,14 @@ export class DOMTraverser {
    * @param {DocumentFragment|Element} baseNode - The base Element node or Element.shadowRoot.
    * @param {Array<object>} leaves - The AST leaves.
    * @param {import('../index.js').FindOptions} opt - Options.
+   * @param {TraversalOptions} [bounds] - The boundary, can be set while iterating.
    * @yields {Element} The matched node.
    */
-  *yieldFallbackDescendantMatches(baseNode, leaves, opt) {
+  *yieldFallbackDescendantMatches(baseNode, leaves, opt, bounds = {}) {
     const walker = this.createTreeWalker(baseNode);
     traverseNode(baseNode, walker);
     let currentNode = walker.firstChild();
-    while (currentNode) {
+    while (currentNode && currentNode !== bounds.boundaryNode) {
       if (this.#evaluator.matchLeaves(leaves, currentNode, opt)) {
         yield currentNode;
       }

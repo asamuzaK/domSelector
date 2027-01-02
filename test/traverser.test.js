@@ -1048,8 +1048,9 @@ describe('DOMTraverser', () => {
 
     it('should return matched node directly from entryNodes when this.node is a Document', () => {
       mockEvaluator.node = document;
+      mockEvaluator.matchLeaves.returns(false);
       const branch = [
-        { combo: { name: '>' }, leaves: [] },
+        { combo: { name: '>' }, leaves: [{ type: CLASS_SELECTOR }] },
         { combo: { name: '+' }, leaves: [] }
       ];
       const entryNodes = [parent];
@@ -1221,6 +1222,119 @@ describe('DOMTraverser', () => {
     });
   });
 
+  describe('findEarlierMatch', () => {
+    const fillers = '<i></i>'.repeat(40);
+    let outer, stubMatchNodeNext;
+
+    const setup = html => {
+      document.body.innerHTML = html;
+      mockEvaluator.node = document;
+      mockEvaluator.matchLeaves.callsFake(([{ name }], node) =>
+        node.classList.contains(name)
+      );
+      outer = document.getElementById('outer');
+      stubMatchNodeNext = sinon.stub(traverser, 'matchNodeNext');
+    };
+
+    const getBranch = (comboName, type = CLASS_SELECTOR) => [
+      { combo: { name: comboName }, leaves: [{ name: 'entry', type }] },
+      { combo: null, leaves: [{ name: 'last', type: CLASS_SELECTOR }] }
+    ];
+
+    afterEach(() => {
+      sinon.restore();
+    });
+
+    it('should return matched node if there is no entry node in between', () => {
+      setup(`
+        <div id="outer" class="entry"><i></i><b id="b"></b></div>
+        <div class="entry"></div>
+      `);
+      const matchedNode = document.getElementById('b');
+      const res = traverser.findEarlierMatch(
+        matchedNode,
+        outer,
+        getBranch('>')
+      );
+      assert.strictEqual(res, matchedNode, 'result');
+      assert.strictEqual(stubMatchNodeNext.called, false, 'not called');
+    });
+
+    it('should ignore siblings of the entry node', () => {
+      setup(`
+        <div id="outer" class="entry"></div>
+        <div class="entry"></div>
+        <b id="b"></b>
+      `);
+      const matchedNode = document.getElementById('b');
+      const res = traverser.findEarlierMatch(
+        matchedNode,
+        outer,
+        getBranch('~')
+      );
+      assert.strictEqual(res, matchedNode, 'result');
+      assert.strictEqual(stubMatchNodeNext.called, false, 'not called');
+    });
+
+    it('should not look for nested entry nodes', () => {
+      setup(`
+        <div id="outer" class="entry">
+          <div class="entry"><b></b></div>
+          <b id="b"></b>
+        </div>
+      `);
+      const matchedNode = document.getElementById('b');
+      for (const branch of [getBranch(' '), getBranch('>', ID_SELECTOR)]) {
+        const res = traverser.findEarlierMatch(matchedNode, outer, branch);
+        assert.strictEqual(res, matchedNode, 'result');
+      }
+      const res = traverser.findEarlierMatch(
+        matchedNode,
+        document,
+        getBranch('>')
+      );
+      assert.strictEqual(res, matchedNode, 'result');
+      assert.strictEqual(stubMatchNodeNext.called, false, 'not called');
+    });
+
+    it('should look for an earlier match of nested entry nodes', () => {
+      for (const filler of ['', fillers]) {
+        for (const [comboName, baseNode] of [
+          ['>', () => outer],
+          ['+', () => outer.parentNode]
+        ]) {
+          setup(`
+            <div id="outer" class="entry">
+              ${filler}
+              <div class="entry"><b id="a"></b></div>
+            </div>
+            <b id="b"></b>
+          `);
+          const matchedNode = document.getElementById('b');
+          const earlierNode = document.getElementById('a');
+          stubMatchNodeNext.returns(earlierNode);
+          const branch = getBranch(comboName);
+          const res = traverser.findEarlierMatch(matchedNode, outer, branch);
+          assert.strictEqual(res, earlierNode, 'result');
+          assert.strictEqual(stubMatchNodeNext.calledOnce, true, 'called');
+          assert.deepEqual(
+            stubMatchNodeNext.getCall(0).args,
+            [
+              baseNode(),
+              branch,
+              0,
+              { name: ' ' },
+              matchedNode,
+              outer.parentNode
+            ],
+            'args'
+          );
+          sinon.restore();
+        }
+      }
+    });
+  });
+
   describe('matchNodeNext', () => {
     afterEach(() => {
       sinon.restore();
@@ -1292,6 +1406,68 @@ describe('DOMTraverser', () => {
         stub.callCount,
         3,
         'yieldCombinatorMatches is called three times in total'
+      );
+    });
+
+    it('should return the first match in tree order for nested nodes', () => {
+      document.body.innerHTML = `
+        <div id="n1">
+          <div id="n2"><b id="a"></b></div>
+          <div id="n3"></div>
+          <b id="b"></b>
+        </div>
+        <div id="n4"></div>
+      `;
+      const [n1, n2, n3, n4, a, b] = ['n1', 'n2', 'n3', 'n4', 'a', 'b'].map(
+        id => document.getElementById(id)
+      );
+      const branch = [
+        { combo: { name: '>' }, leaves: [] },
+        { combo: null, leaves: [] }
+      ];
+      const stub = sinon.stub(traverser, 'yieldCombinatorMatches');
+      stub.callsFake(function* (twig, node, opt, bounds) {
+        switch (node) {
+          case document.body: {
+            assert.strictEqual(bounds.boundaryNode, null, 'no boundary');
+            yield n1;
+            assert.strictEqual(bounds.boundaryNode, b, 'boundary');
+            yield n2;
+            assert.strictEqual(bounds.boundaryNode, a, 'earlier boundary');
+            // sibling of n2
+            yield n3;
+            break;
+          }
+          case n1: {
+            yield b;
+            break;
+          }
+          case n2: {
+            yield a;
+            break;
+          }
+          default: {
+            assert.fail('unexpected node');
+          }
+        }
+      });
+      assert.strictEqual(
+        traverser.matchNodeNext(document.body, branch, 0, { name: ' ' }),
+        a,
+        'nested'
+      );
+      // only an earlier match replaces the given one
+      stub.callsFake(function* (twig, node) {
+        if (node === document.body) {
+          yield n4;
+        } else {
+          yield b;
+        }
+      });
+      assert.strictEqual(
+        traverser.matchNodeNext(document.body, branch, 0, { name: ' ' }, a),
+        a,
+        'given node'
       );
     });
 
@@ -1491,6 +1667,56 @@ describe('DOMTraverser', () => {
       assert.strictEqual(result.length, 2);
       assert.strictEqual(result[0].id, 'child1');
       assert.strictEqual(result[1].id, 'child2');
+    });
+
+    it('should stop at the boundary node for CLASS_SELECTOR', () => {
+      const leaves = [{ name: 'target-class', type: CLASS_SELECTOR }];
+      const boundaryNode = document.getElementById('child2');
+      const result = [
+        ...traverser.yieldDescendantMatches(leaves, root, {}, { boundaryNode })
+      ];
+      assert.deepEqual(
+        result.map(node => node.id),
+        ['prev-sib', 'target'],
+        'yields nodes preceding the boundary node'
+      );
+      // the boundary can be set while iterating
+      const bounds = {};
+      const iterator = traverser.yieldDescendantMatches(
+        leaves,
+        root,
+        {},
+        bounds
+      );
+      const { value: firstNode } = iterator.next();
+      assert.strictEqual(firstNode.id, 'prev-sib', 'first node');
+      bounds.boundaryNode = firstNode;
+      assert.strictEqual(iterator.next().done, true, 'done');
+    });
+
+    it('should stop at the boundary node for TYPE_SELECTOR', () => {
+      const leaves = [{ name: 'p', type: TYPE_SELECTOR }];
+      const boundaryNode = document.getElementById('child2');
+      const result = [
+        ...traverser.yieldDescendantMatches(leaves, root, {}, { boundaryNode })
+      ];
+      assert.deepEqual(
+        result.map(node => node.id),
+        ['child1'],
+        'yields nodes preceding the boundary node'
+      );
+      // the boundary can be set while iterating
+      const bounds = {};
+      const iterator = traverser.yieldDescendantMatches(
+        leaves,
+        root,
+        {},
+        bounds
+      );
+      const { value: firstNode } = iterator.next();
+      assert.strictEqual(firstNode.id, 'child1', 'first node');
+      bounds.boundaryNode = firstNode;
+      assert.strictEqual(iterator.next().done, true, 'done');
     });
 
     it('should fallback to TreeWalker for unsupported fast path selectors', () => {

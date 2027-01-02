@@ -2673,8 +2673,77 @@ describe('domSelector regression tests', () => {
             ids,
             'all'
           );
+          assert.strictEqual(
+            domSelector.querySelector(selector, node).id,
+            ids[0],
+            'first'
+          );
         }
       });
+    }
+
+    // [selector, expected ID]
+    const nestedItems = [
+      ['.list > li > b', 'a'],
+      ['ul > li > b', 'a'],
+      [':not(li) > li > b', 'a'],
+      ['li + li > b', 'a'],
+      ['li ~ li > b', 'a'],
+      ['.root li + li > b', 'a'],
+      ['.root li ~ li > b', 'a'],
+      ['.root .item + .item > b', 'a'],
+      ['.root .item ~ .item > b', 'a'],
+      ['.root [class] > li > b', 'a'],
+      ['.root .list:not(i) > li > b', 'a'],
+      ['.root ul:has(b) > li > b', 'a'],
+      ['.root > ul > li > b', 'b'],
+      ['.root > ul > li b', 'a'],
+      ['.root > ul > li + li > b', 'b'],
+      ['ul ul > li + li > b', 'a']
+    ];
+    for (const count of [0, 50]) {
+      const nestedHtml = `
+      <div class="root">
+        <ul class="list">
+          <li class="item">
+            ${'<i></i>'.repeat(count)}
+            <ul class="list">
+              <li class="item"></li>
+              <li class="item">
+                ${'<i></i>'.repeat(count)}
+                <b id="a"></b>
+              </li>
+              <li class="item"><b></b></li>
+            </ul>
+          </li>
+          <li class="item"><b id="b"></b></li>
+          <li class="item"><b></b></li>
+        </ul>
+        <ul class="list">
+          <li class="item"><b></b></li>
+        </ul>
+      </div>`;
+
+      for (const [selector, id] of nestedItems) {
+        it(`should find first ${selector}, ${count} nodes in between`, () => {
+          const { document: doc } = new JSDOM(nestedHtml).window;
+          const domSelector = new DOMSelector(doc.defaultView);
+          const fragment = doc.createDocumentFragment();
+          fragment.append(...doc.body.cloneNode(true).children);
+          for (const node of [doc, fragment]) {
+            assert.strictEqual(
+              domSelector.querySelector(selector, node).id,
+              id,
+              'first'
+            );
+            assert.strictEqual(
+              domSelector.querySelectorAll(selector, node)[0].id,
+              id,
+              'all'
+            );
+          }
+        });
+      }
     }
   });
 });
