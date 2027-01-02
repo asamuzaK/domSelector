@@ -1662,6 +1662,31 @@ describe('PseudoClassEvaluator', () => {
         'returns true when element contains only comment nodes'
       );
     });
+
+    it('should count text nodes and CDATA sections only if they have data', () => {
+      const doc = new window.DOMParser().parseFromString(
+        '<div/>',
+        'application/xml'
+      );
+      const div = doc.documentElement;
+      for (const child of [
+        doc.createTextNode(''),
+        doc.createCDATASection('')
+      ]) {
+        div.replaceChildren(child);
+        assert.strictEqual(
+          pseudoEvaluator.matchPseudoClassSelector(ast, div, {}),
+          true,
+          `returns true for ${child.nodeName} without data`
+        );
+        child.data = 'foo';
+        assert.strictEqual(
+          pseudoEvaluator.matchPseudoClassSelector(ast, div, {}),
+          false,
+          `returns false for ${child.nodeName} with data`
+        );
+      }
+    });
   });
 
   describe('match :focus pseudo-class', () => {

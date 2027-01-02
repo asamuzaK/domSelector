@@ -46,6 +46,7 @@ export const TYPE_TO = -1;
 /* Node */
 export const ELEMENT_NODE = 1;
 export const TEXT_NODE = 3;
+export const CDATA_SECTION_NODE = 4;
 export const DOCUMENT_NODE = 9;
 export const DOCUMENT_FRAGMENT_NODE = 11;
 export const DOCUMENT_POSITION_PRECEDING = 2;

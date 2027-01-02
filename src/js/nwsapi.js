@@ -896,7 +896,7 @@ export class Nwsapi {
     const pseudoName = match[1].toLowerCase();
     switch (pseudoName) {
       case 'empty': {
-        return `n=e.firstChild;while(n&&!(/1|3/).test(n.nodeType)){n=n.nextSibling}if(!n){${source}}`;
+        return `n=e.firstChild;while(n&&n.nodeType!==1&&!((n.nodeType===3||n.nodeType===4)&&n.data)){n=n.nextSibling}if(!n){${source}}`;
       }
       case 'only-child': {
         return `if(!e.nextElementSibling&&!e.previousElementSibling){${source}}`;

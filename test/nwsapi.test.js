@@ -857,6 +857,18 @@ describe('nwsapi', () => {
         assert.strictEqual(res[0].id, 'li3', 'matched last-child id');
       });
 
+      it('should collect :empty elements with a text node without data', () => {
+        const div = document.createElement('div');
+        div.innerHTML =
+          '<p></p><p></p><p><!-- foo --></p><p> </p><p><b>1</b></p>';
+        div.children[1].append('');
+        assert.deepEqual(
+          api.select(':empty', div),
+          [...div.children].slice(0, 3),
+          'matched elements'
+        );
+      });
+
       it('should return cached results for identical single selector', () => {
         const ul = document.getElementById('ul1');
         const res1 = api.select('.li', ul);
