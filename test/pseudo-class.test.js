@@ -1423,6 +1423,57 @@ describe('PseudoClassEvaluator', () => {
       );
     });
 
+    it('should inherit disabled state from ancestor <select>', () => {
+      const select = document.createElement('select');
+      select.innerHTML =
+        '<option></option><optgroup><option></option></optgroup>';
+      const nodes = select.querySelectorAll('option, optgroup');
+      const fieldset = document.createElement('fieldset');
+      fieldset.appendChild(select);
+      const check = (expected, msg) => {
+        assert.strictEqual(nodes.length, 3);
+        for (const node of nodes) {
+          assert.strictEqual(
+            pseudoEvaluator.matchPseudoClassSelector(astDisabled, node, {}),
+            expected,
+            `:disabled for ${node.localName}, ${msg}`
+          );
+          assert.strictEqual(
+            pseudoEvaluator.matchPseudoClassSelector(astEnabled, node, {}),
+            !expected,
+            `:enabled for ${node.localName}, ${msg}`
+          );
+        }
+      };
+      check(false, 'select is not disabled');
+      fieldset.disabled = true;
+      check(true, 'select is disabled by fieldset');
+      fieldset.disabled = false;
+      pseudoEvaluator.clearResults();
+      select.disabled = true;
+      check(true, 'select is disabled');
+    });
+
+    it('should not inherit disabled state when not an option of <select>', () => {
+      const select = document.createElement('select');
+      select.disabled = true;
+      const optgroup = document.createElement('optgroup');
+      select.appendChild(optgroup);
+      const parents = ['datalist', 'hr', 'option', 'selectedcontent'].map(
+        name => select.appendChild(document.createElement(name))
+      );
+      parents.push(optgroup.appendChild(document.createElement('optgroup')));
+      for (const parent of parents) {
+        const option = document.createElement('option');
+        parent.appendChild(option);
+        assert.strictEqual(
+          pseudoEvaluator.matchPseudoClassSelector(astDisabled, option, {}),
+          false,
+          `option in ${parent.localName}`
+        );
+      }
+    });
+
     it('should inherit disabled state from ancestor <fieldset>', () => {
       const fieldset = document.createElement('fieldset');
       fieldset.disabled = true;
